@@ -1,125 +1,98 @@
-import json
 import os
-import urllib.error
-import urllib.parse
-import urllib.request
 from typing import Any
-
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+import urllib.request
+import urllib.parse
+import urllib.error
+import json
 
 app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
-ADMIN_ID = int(os.environ.get("ADMIN_ID", "0") or "0")
-
-SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
-SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "")
-TABLE = "products"
-
-DEFAULT_PRODUCTS = [
-    {
-        "id": 1,
-        "name": "Пример товара",
-        "price": 500,
-        "image": "https://via.placeholder.com/150",
-    }
-]
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "").strip()
+ADMIN_ID = os.getenv("ADMIN_ID", "").strip()
 
 
 class ProductIn(BaseModel):
-    admin_id: int
     name: str
     price: int
-    image: str
+    image: str = ""
+    admin_id: int | None = None
 
 
-class DeleteProductIn(BaseModel):
-    admin_id: int
-    id: int
-
-
-def _sb_request(
-    method: str,
-    path: str,
-    payload: Any = None,
-    prefer: str | None = None,
-) -> Any:
+def sb_request(method: str, path_and_query: str, payload: dict[str, Any] | None = None):
     if not SUPABASE_URL or not SUPABASE_KEY:
-        raise RuntimeError("Не заданы SUPABASE_URL или SUPABASE_KEY")
+        raise HTTPException(status_code=500, detail="Missing SUPABASE_URL or SUPABASE_KEY")
 
-    url = f"{SUPABASE_URL}/rest/v1/{path}"
+    base = SUPABASE_URL
+    if base.endswith("/rest/v1"):
+        base = base[: -len("/rest/v1")]
+
+    clean_path = path_and_query.lstrip("/")
+    if not clean_path.startswith("rest/v1/"):
+        clean_path = f"rest/v1/{clean_path}"
+
+    url = f"{base}/{clean_path}"
     headers = {
         "apikey": SUPABASE_KEY,
         "Authorization": f"Bearer {SUPABASE_KEY}",
         "Content-Type": "application/json",
+        "Prefer": "return=representation",
     }
-    if prefer:
-        headers["Prefer"] = prefer
-
-    data = (
-        json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        if payload is not None
-        else None
-    )
-
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
+
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=20) as resp:
             body = resp.read().decode("utf-8")
-            return json.loads(body) if body else None
+            return json.loads(body) if body else []
     except urllib.error.HTTPError as e:
         err_body = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Supabase HTTP {e.code}: {err_body}") from e
-
-
-def load_db() -> list[dict[str, Any]]:
-    rows = _sb_request(
-        "GET",
-        f"{TABLE}?select=id,name,price,image&order=id.asc",
-    )
-    return rows if rows else DEFAULT_PRODUCTS
+        raise HTTPException(status_code=500, detail=f"Supabase HTTP {e.code}: {err_body}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.get("/")
-def healthcheck() -> dict[str, str]:
+def root():
     return {"status": "ok"}
 
 
 @app.get("/products")
-def get_products() -> list[dict[str, Any]]:
-    try:
-        return load_db()
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Ошибка базы: {e}") from e
+def get_products():
+    return sb_request("GET", "products?select=*&order=id.desc")
 
 
 @app.post("/products")
-def add_product(item: ProductIn) -> dict[str, Any]:
-    if ADMIN_ID and item.admin_id != ADMIN_ID:
-        raise HTTPException(status_code=403, detail="Нет доступа")
+def create_product(item: ProductIn):
+    if ADMIN_ID and item.admin_id is not None and str(item.admin_id) != ADMIN_ID:
+        raise HTTPException(status_code=403, detail="Forbidden")
 
-    try:
-        rows = _sb_request(
-            "GET",
-            f"{TABLE}?select=id&order=id.desc&limit=1",
-        )
-        new_id = (rows[0]["id"] + 1) if rows else 1
-        new_row = {
-            "id": new_id,
-            "name": item.name.strip(),
-            "price": int(item.price),
-            "image": item.image.strip(),
-        }
-        _sb_request("POST", TABLE, payload=new_row, prefer="return=minimal")
-        return {"ok": True, "product": new_row}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Ошибка записи: {e}") from e
+    new_id = int(__import__("time").time() * 1000)
+    row = {
+        "id": new_id,
+        "name": item.name,
+        "price": item.price,
+        "image": item.image,
+    }
+    rows = sb_request("POST", "products", row)
+    return rows[0] if isinstance(rows, list) and rows else row
+
+
+@app.post("/products/delete")
+def delete_product(payload: dict[str, Any]):
+    prod_id = payload.get("id")
+    if prod_id is None:
+        raise HTTPException(status_code=400, detail="Missing id")
+    q = f"products?id=eq.{urllib.parse.quote(str(prod_id))}"
+    return sb_request("DELETE", q)

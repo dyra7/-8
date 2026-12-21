@@ -21,13 +21,23 @@ app.add_middleware(
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "").strip()
 ADMIN_ID = os.getenv("ADMIN_ID", "").strip()
+BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
+ADMIN_CHAT_ID = os.getenv("ADMIN_CHAT_ID", "").strip() or ADMIN_ID or "1081322518"
 
 
 class ProductIn(BaseModel):
     name: str
     price: int
     image: str = ""
+    warehouse: str = "Пнз"
     admin_id: int | None = None
+
+
+class OrderIn(BaseModel):
+    product: str
+    price: int
+    warehouse: str = "Пнз"
+    user: dict[str, Any] = {}
 
 
 def sb_request(method: str, path_and_query: str, payload: dict[str, Any] | None = None):
@@ -63,6 +73,31 @@ def sb_request(method: str, path_and_query: str, payload: dict[str, Any] | None 
         raise HTTPException(status_code=500, detail=str(e))
 
 
+def send_telegram_message(text: str):
+    if not BOT_TOKEN:
+        raise HTTPException(status_code=500, detail="Missing BOT_TOKEN on server")
+
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+    payload = {
+        "chat_id": ADMIN_CHAT_ID,
+        "text": text,
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            resp.read()
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="replace")
+        raise HTTPException(status_code=500, detail=f"Telegram HTTP {e.code}: {err_body}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Telegram error: {e}")
+
+
 @app.get("/")
 def root():
     return {"status": "ok"}
@@ -78,12 +113,14 @@ def create_product(item: ProductIn):
     if ADMIN_ID and item.admin_id is not None and str(item.admin_id) != ADMIN_ID:
         raise HTTPException(status_code=403, detail="Forbidden")
 
+    warehouse = item.warehouse if item.warehouse in ("Пнз", "Срдб") else "Пнз"
     new_id = int(__import__("time").time() * 1000)
     row = {
         "id": new_id,
         "name": item.name,
         "price": item.price,
         "image": item.image,
+        "warehouse": warehouse,
     }
     rows = sb_request("POST", "products", row)
     return rows[0] if isinstance(rows, list) and rows else row
@@ -96,3 +133,19 @@ def delete_product(payload: dict[str, Any]):
         raise HTTPException(status_code=400, detail="Missing id")
     q = f"products?id=eq.{urllib.parse.quote(str(prod_id))}"
     return sb_request("DELETE", q)
+
+
+@app.post("/order")
+def create_order(item: OrderIn):
+    u = item.user or {}
+    username = f"@{u['username']}" if u.get("username") else (u.get("first_name") or "без имени")
+    user_id = u.get("id", "unknown")
+    text = (
+        "Новый заказ\n"
+        f"Товар: {item.product}\n"
+        f"Цена: {item.price} ₽\n"
+        f"Склад: {item.warehouse}\n"
+        f"Клиент: {username} (id: {user_id})"
+    )
+    send_telegram_message(text)
+    return {"status": "ok"}

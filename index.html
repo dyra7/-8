@@ -34,7 +34,7 @@
     tg.expand();
 
     const ADMIN_ID = 1081322518;
-    const API_URL =  "https://8-xt18.onrender.com"; // Поменяешь на реальный адрес после запуска бэкенда
+    const API_URL = "https://8-xt18.onrender.com";
     const user = tg.initDataUnsafe?.user || { id: 0, username: "", first_name: "Гость" };
 
     if (user.id === ADMIN_ID) {
@@ -42,53 +42,91 @@
     }
 
     async function loadCatalog() {
-      const res = await fetch(`${API_URL}/products`);
-      const products = await res.json();
       const div = document.getElementById("catalog");
-      div.innerHTML = "";
+      try {
+        const res = await fetch(`${API_URL}/products`);
+        const products = await res.json();
+        div.innerHTML = "";
 
-      products.forEach(p => {
-        const isAdmin = user.id === ADMIN_ID;
-        div.innerHTML += `
-          <div class="card">
-            <img src="${p.image}" alt="${p.name}">
-            <div class="info">
-              <b>${p.name}</b><br>
-              <span>${p.price} ₽</span><br><br>
-              <button onclick="order('${p.name}', ${p.price})">Заказать</button>
-              ${isAdmin ? `<button class="danger" onclick="delProduct(${p.id})">Удалить</button>` : ""}
+        if (!Array.isArray(products) || products.length === 0) {
+          div.innerHTML = "<p>Пока пусто</p>";
+          return;
+        }
+
+        products.forEach(p => {
+          const isAdmin = user.id === ADMIN_ID;
+          div.innerHTML += `
+            <div class="card">
+              <img src="${p.image}" alt="${p.name}">
+              <div class="info">
+                <b>${p.name}</b><br>
+                <span>${p.price} ₽</span><br><br>
+                <button onclick="order('${p.name}', ${p.price})">Заказать</button>
+                ${isAdmin ? `<button class="danger" onclick="delProduct(${p.id})">Удалить</button>` : ""}
+              </div>
             </div>
-          </div>
-        `;
-      });
+          `;
+        });
+      } catch (err) {
+        div.innerHTML = "<p>Не удалось загрузить каталог</p>";
+      }
     }
 
     async function order(name, price) {
-      await fetch(`${API_URL}/order`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ product: name, price: price, user: user })
-      });
-      tg.showAlert("Заказ отправлен! Скоро я с вами свяжусь.");
+      try {
+        await fetch(`${API_URL}/order`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ product: name, price: price, user: user })
+        });
+        tg.showAlert("Заказ отправлен! Скоро я с вами свяжусь.");
+      } catch (err) {
+        tg.showAlert("Ошибка заказа: " + err.message);
+      }
     }
 
     async function addProduct() {
-      const name = document.getElementById("p-name").value;
-      const price = document.getElementById("p-price").value;
-      const image = document.getElementById("p-img").value;
+      const name = document.getElementById("p-name").value.trim();
+      const price = Number(document.getElementById("p-price").value);
+      const image = document.getElementById("p-img").value.trim();
       if (!name || !price || !image) return tg.showAlert("Заполни все поля");
 
-      await fetch(`${API_URL}/products`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, price: Number(price), image, admin_id: user.id })
-      });
-      loadCatalog();
+      try {
+        const res = await fetch(`${API_URL}/products`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, price, image, admin_id: user.id })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return tg.showAlert("Ошибка сервера: " + (data.detail || res.status));
+        }
+
+        document.getElementById("p-name").value = "";
+        document.getElementById("p-price").value = "";
+        document.getElementById("p-img").value = "";
+        tg.showAlert("Товар добавлен");
+        await loadCatalog();
+      } catch (err) {
+        tg.showAlert("Ошибка сети: " + err.message);
+      }
     }
 
     async function delProduct(id) {
-      await fetch(`${API_URL}/products/${id}?admin_id=${user.id}`, { method: "DELETE" });
-      loadCatalog();
+      try {
+        const res = await fetch(`${API_URL}/products/delete`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return tg.showAlert("Ошибка удаления: " + (data.detail || res.status));
+        }
+        await loadCatalog();
+      } catch (err) {
+        tg.showAlert("Ошибка сети: " + err.message);
+      }
     }
 
     loadCatalog();

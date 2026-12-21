@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Магазин</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { font-family: sans-serif; margin: 0; padding: 15px; background: var(--tg-theme-bg-color, #fff); color: var(--tg-theme-text-color, #000); }
+    .card { border: 1px solid #ccc; border-radius: 10px; padding: 10px; margin-bottom: 12px; display: flex; gap: 12px; align-items: center; }
+    .card img { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; }
+    .info { flex: 1; }
+    button { background: var(--tg-theme-button-color, #2481cc); color: var(--tg-theme-button-text-color, #fff); border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
+    .danger { background: #e53935; margin-left: 5px; }
+    #admin-panel { display: none; border: 2px dashed #2481cc; padding: 10px; margin-bottom: 15px; border-radius: 10px; }
+    input { width: 100%; padding: 8px; margin: 5px 0; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+
+  <div id="admin-panel">
+    <h3>Админ-панель</h3>
+    <input type="text" id="p-name" placeholder="Название товара">
+    <input type="number" id="p-price" placeholder="Цена (₽)">
+    <input type="text" id="p-img" placeholder="Ссылка на фото (https://...)">
+    <button onclick="addProduct()">Добавить товар</button>
+  </div>
+
+  <h2>Каталог</h2>
+  <div id="catalog">Загрузка...</div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    const ADMIN_ID = 1081322518;
+    const API_URL = "https://ТВОЙ_СЕРВЕР"; // Поменяешь на реальный адрес после запуска бэкенда
+    const user = tg.initDataUnsafe?.user || { id: 0, username: "", first_name: "Гость" };
+
+    if (user.id === ADMIN_ID) {
+      document.getElementById("admin-panel").style.display = "block";
+    }
+
+    async function loadCatalog() {
+      const res = await fetch(`${API_URL}/products`);
+      const products = await res.json();
+      const div = document.getElementById("catalog");
+      div.innerHTML = "";
+
+      products.forEach(p => {
+        const isAdmin = user.id === ADMIN_ID;
+        div.innerHTML += `
+          <div class="card">
+            <img src="${p.image}" alt="${p.name}">
+            <div class="info">
+              <b>${p.name}</b><br>
+              <span>${p.price} ₽</span><br><br>
+              <button onclick="order('${p.name}', ${p.price})">Заказать</button>
+              ${isAdmin ? `<button class="danger" onclick="delProduct(${p.id})">Удалить</button>` : ""}
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    async function order(name, price) {
+      await fetch(`${API_URL}/order`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product: name, price: price, user: user })
+      });
+      tg.showAlert("Заказ отправлен! Скоро я с вами свяжусь.");
+    }
+
+    async function addProduct() {
+      const name = document.getElementById("p-name").value;
+      const price = document.getElementById("p-price").value;
+      const image = document.getElementById("p-img").value;
+      if (!name || !price || !image) return tg.showAlert("Заполни все поля");
+
+      await fetch(`${API_URL}/products`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, price: Number(price), image, admin_id: user.id })
+      });
+      loadCatalog();
+    }
+
+    async function delProduct(id) {
+      await fetch(`${API_URL}/products/${id}?admin_id=${user.id}`, { method: "DELETE" });
+      loadCatalog();
+    }
+
+    loadCatalog();
+  </script>
+</body>
+</html>

@@ -30,10 +30,12 @@ class ProductIn(BaseModel):
     price: int
     image: str = ""
     warehouse: str = "Пнз"
+    stock: int = 10
     admin_id: int | None = None
 
 
 class OrderItemIn(BaseModel):
+    id: int | None = None
     name: str
     price: int
     qty: int = 1
@@ -122,6 +124,7 @@ def create_product(item: ProductIn):
         raise HTTPException(status_code=403, detail="Forbidden")
 
     warehouse = item.warehouse if item.warehouse in ("Пнз", "Срдб") else "Пнз"
+    stock_val = max(0, int(item.stock))
     new_id = int(__import__("time").time() * 1000)
     row = {
         "id": new_id,
@@ -129,6 +132,7 @@ def create_product(item: ProductIn):
         "price": item.price,
         "image": item.image,
         "warehouse": warehouse,
+        "stock": stock_val,
     }
     rows = sb_request("POST", "products", row)
     return rows[0] if isinstance(rows, list) and rows else row
@@ -150,6 +154,26 @@ def create_order(item: OrderIn):
     user_id = u.get("id", "unknown")
 
     if item.items:
+        updated_stock: list[tuple[int, int]] = []
+        for p in item.items:
+            qty = max(1, int(p.qty))
+            if p.id is not None:
+                q = f"products?id=eq.{urllib.parse.quote(str(p.id))}&select=id,name,stock"
+                rows = sb_request("GET", q)
+                if not rows:
+                    raise HTTPException(status_code=404, detail=f"Товар не найден: {p.name}")
+                current_stock = int(rows[0].get("stock") or 0)
+                if current_stock < qty:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Недостаточно остатка для «{p.name}» (доступно {current_stock} шт.)"
+                    )
+                updated_stock.append((int(p.id), current_stock - qty))
+
+        for prod_id, next_stock in updated_stock:
+            patch_q = f"products?id=eq.{urllib.parse.quote(str(prod_id))}"
+            sb_request("PATCH", patch_q, {"stock": next_stock})
+
         lines = []
         total = 0
         for p in item.items:

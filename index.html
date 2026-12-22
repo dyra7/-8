@@ -22,7 +22,6 @@
     .card img { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; background: #222; }
     .info { flex: 1; }
     .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); margin-bottom: 6px; margin-right: 4px; }
-    .badge.low { background: rgba(245, 158, 11, 0.22); color: #fbbf24; }
     .badge.out { background: rgba(229, 57, 53, 0.22); color: #f87171; }
     button { background: var(--accent); color: var(--accent-text); border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 500; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -169,7 +168,6 @@
     function renderStockBadge(stock) {
       const n = Number(stock ?? 0);
       if (n <= 0) return `<span class="badge out">Нет в наличии</span>`;
-      if (n <= 3) return `<span class="badge low">Заканчивается: ${n} шт.</span>`;
       return `<span class="badge">В наличии: ${n} шт.</span>`;
     }
 

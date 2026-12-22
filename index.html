@@ -28,6 +28,8 @@
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .danger { background: #e53935; margin-left: 6px; }
     .ghost { background: rgba(255,255,255,0.1); color: var(--text); }
+    .admin-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .mini-btn { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
     #admin-panel { display: none; border: 1.5px dashed var(--accent); padding: 12px; margin-bottom: 16px; border-radius: 12px; background: var(--card); }
     input, select { width: 100%; padding: 9px; margin: 6px 0; box-sizing: border-box; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
     .empty { opacity: 0.7; text-align: center; padding: 24px 8px; }
@@ -93,14 +95,68 @@
 
     const ADMIN_ID = 1081322518;
     const API_URL = "https://8-xt18.onrender.com";
+    const CART_STORAGE_KEY = "mfd_cart_v1";
     const user = tg.initDataUnsafe?.user || { id: 0, username: "", first_name: "Гость" };
 
     let currentWarehouse = "Пнз";
     let allProducts = [];
-    let cart = [];
+    let cart = loadCartFromStorage();
 
     if (user.id === ADMIN_ID) {
       document.getElementById("admin-panel").style.display = "block";
+    }
+
+    function loadCartFromStorage() {
+      try {
+        const raw = localStorage.getItem(CART_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+          .filter(item => item && item.id != null && Number(item.qty) > 0)
+          .map(item => ({
+            id: item.id,
+            name: String(item.name || ""),
+            price: Number(item.price || 0),
+            warehouse: item.warehouse === "Срдб" ? "Срдб" : "Пнз",
+            qty: Math.max(1, Number(item.qty || 1)),
+            maxStock: Math.max(1, Number(item.maxStock || item.qty || 1))
+          }));
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveCartToStorage() {
+      try {
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+      } catch (_) {}
+    }
+
+    function syncCartWithProducts() {
+      if (cart.length === 0 || allProducts.length === 0) return;
+      const byId = new Map(allProducts.map(p => [Number(p.id), p]));
+      const nextCart = [];
+
+      for (const item of cart) {
+        const prod = byId.get(Number(item.id));
+        if (!prod) continue;
+        const stock = Number(prod.stock ?? 0);
+        if (stock <= 0) continue;
+        nextCart.push({
+          ...item,
+          name: prod.name,
+          price: Number(prod.price),
+          warehouse: prod.warehouse || item.warehouse || "Пнз",
+          maxStock: stock,
+          qty: Math.min(item.qty, stock)
+        });
+      }
+
+      const cartWarehouse = nextCart[0]?.warehouse;
+      cart = cartWarehouse
+        ? nextCart.filter(item => (item.warehouse || "Пнз") === cartWarehouse)
+        : [];
+      saveCartToStorage();
     }
 
     function switchWarehouse(wh) {
@@ -140,11 +196,52 @@
               <b>${p.name}</b><br>
               <span>${p.price} ₽</span><br><br>
               <button onclick="addToCart(${p.id})" ${disabled}>${stock <= 0 ? "Закончилось" : "В корзину"}</button>
-              ${isAdmin ? `<button class="danger" onclick="delProduct(${p.id})">Удалить</button>` : ""}
+              ${isAdmin ? `
+                <div class="admin-actions">
+                  <button class="ghost mini-btn" onclick="adjustStock(${p.id}, -1)">-1 шт</button>
+                  <button class="ghost mini-btn" onclick="adjustStock(${p.id}, 1)">+1 шт</button>
+                  <button class="ghost mini-btn" onclick="editPrice(${p.id}, ${p.price})">Цена</button>
+                  <button class="danger mini-btn" onclick="delProduct(${p.id})">Удалить</button>
+                </div>
+              ` : ""}
             </div>
           </div>
         `;
       }).join("");
+    }
+
+    async function patchProduct(id, body) {
+      try {
+        const res = await fetch(`${API_URL}/products/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...body, admin_id: user.id })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return tg.showAlert("Ошибка обновления: " + (data.detail || res.status));
+        }
+        await loadCatalog();
+      } catch (err) {
+        tg.showAlert("Ошибка сети: " + err.message);
+      }
+    }
+
+    async function adjustStock(id, delta) {
+      const prod = allProducts.find(p => p.id === id);
+      if (!prod) return;
+      const nextStock = Math.max(0, Number(prod.stock ?? 0) + delta);
+      await patchProduct(id, { stock: nextStock });
+    }
+
+    async function editPrice(id, currentPrice) {
+      const input = prompt("Новая цена (₽):", String(currentPrice));
+      if (input === null) return;
+      const nextPrice = Number(input);
+      if (!Number.isFinite(nextPrice) || nextPrice < 0) {
+        return tg.showAlert("Введите корректную цену");
+      }
+      await patchProduct(id, { price: Math.round(nextPrice) });
     }
 
     function pushItemToCart(prod, wh, stock) {
@@ -159,6 +256,7 @@
       } else {
         cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), warehouse: wh, qty: 1, maxStock: stock });
       }
+      saveCartToStorage();
       renderCartBar();
       tg.showAlert(`Добавлено в корзину: ${prod.name} (${wh})`);
     }
@@ -177,6 +275,7 @@
           tg.showConfirm(msg, (confirmed) => {
             if (!confirmed) return;
             cart = [];
+            saveCartToStorage();
             pushItemToCart(prod, wh, stock);
           });
           return;
@@ -196,6 +295,7 @@
       }
       item.qty = nextQty;
       if (item.qty <= 0) cart.splice(index, 1);
+      saveCartToStorage();
       renderCartBar();
       renderCartModal();
     }
@@ -271,6 +371,7 @@
         }
 
         cart = [];
+        saveCartToStorage();
         renderCartBar();
         closeCart();
         await loadCatalog();
@@ -287,6 +388,8 @@
         const res = await fetch(`${API_URL}/products`);
         const products = await res.json();
         allProducts = Array.isArray(products) ? products : [];
+        syncCartWithProducts();
+        renderCartBar();
         renderCatalog();
       } catch (err) {
         div.innerHTML = `<div class="empty">Не удалось загрузить каталог</div>`;

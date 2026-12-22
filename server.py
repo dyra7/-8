@@ -33,10 +33,18 @@ class ProductIn(BaseModel):
     admin_id: int | None = None
 
 
-class OrderIn(BaseModel):
-    product: str
+class OrderItemIn(BaseModel):
+    name: str
     price: int
+    qty: int = 1
     warehouse: str = "Пнз"
+
+
+class OrderIn(BaseModel):
+    product: str | None = None
+    price: int | None = None
+    warehouse: str = "Пнз"
+    items: list[OrderItemIn] = []
     user: dict[str, Any] = {}
 
 
@@ -140,12 +148,28 @@ def create_order(item: OrderIn):
     u = item.user or {}
     username = f"@{u['username']}" if u.get("username") else (u.get("first_name") or "без имени")
     user_id = u.get("id", "unknown")
-    text = (
-        "Новый заказ\n"
-        f"Товар: {item.product}\n"
-        f"Цена: {item.price} ₽\n"
-        f"Склад: {item.warehouse}\n"
-        f"Клиент: {username} (id: {user_id})"
-    )
+
+    if item.items:
+        lines = []
+        total = 0
+        for p in item.items:
+            line_sum = p.price * p.qty
+            total += line_sum
+            lines.append(f"• {p.name} [{p.warehouse}] × {p.qty} = {line_sum} ₽")
+        text = (
+            "Новый заказ (корзина)\n"
+            + "\n".join(lines)
+            + f"\nИтого: {total} ₽\n"
+            f"Клиент: {username} (id: {user_id})"
+        )
+    else:
+        text = (
+            "Новый заказ\n"
+            f"Товар: {item.product}\n"
+            f"Цена: {item.price} ₽\n"
+            f"Склад: {item.warehouse}\n"
+            f"Клиент: {username} (id: {user_id})"
+        )
+
     send_telegram_message(text)
     return {"status": "ok"}

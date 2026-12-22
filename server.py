@@ -34,6 +34,12 @@ class ProductIn(BaseModel):
     admin_id: int | None = None
 
 
+class ProductPatchIn(BaseModel):
+    price: int | None = None
+    stock: int | None = None
+    admin_id: int | None = None
+
+
 class OrderItemIn(BaseModel):
     id: int | None = None
     name: str
@@ -136,6 +142,27 @@ def create_product(item: ProductIn):
     }
     rows = sb_request("POST", "products", row)
     return rows[0] if isinstance(rows, list) and rows else row
+
+
+@app.patch("/products/{prod_id}")
+def patch_product(prod_id: int, item: ProductPatchIn):
+    if ADMIN_ID and item.admin_id is not None and str(item.admin_id) != ADMIN_ID:
+        raise HTTPException(status_code=403, detail="Forbidden")
+
+    update_data: dict[str, Any] = {}
+    if item.price is not None:
+        update_data["price"] = max(0, int(item.price))
+    if item.stock is not None:
+        update_data["stock"] = max(0, int(item.stock))
+
+    if not update_data:
+        raise HTTPException(status_code=400, detail="Nothing to update")
+
+    q = f"products?id=eq.{urllib.parse.quote(str(prod_id))}"
+    rows = sb_request("PATCH", q, update_data)
+    if not rows:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return rows[0] if isinstance(rows, list) else rows
 
 
 @app.post("/products/delete")

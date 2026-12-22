@@ -133,10 +133,7 @@
       }).join("");
     }
 
-    function addToCart(productId) {
-      const prod = allProducts.find(p => p.id === productId);
-      if (!prod) return;
-      const wh = prod.warehouse || "Пнз";
+    function pushItemToCart(prod, wh) {
       const existing = cart.find(item => item.id === prod.id && item.warehouse === wh);
       if (existing) {
         existing.qty += 1;
@@ -144,7 +141,30 @@
         cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), warehouse: wh, qty: 1 });
       }
       renderCartBar();
-      tg.showAlert(`Добавлено в корзину: ${prod.name}`);
+      tg.showAlert(`Добавлено в корзину: ${prod.name} (${wh})`);
+    }
+
+    function addToCart(productId) {
+      const prod = allProducts.find(p => p.id === productId);
+      if (!prod) return;
+      const wh = prod.warehouse || "Пнз";
+
+      const cartWarehouse = cart[0]?.warehouse;
+      if (cart.length > 0 && cartWarehouse && cartWarehouse !== wh) {
+        const msg = `В корзине уже есть товары со склада «${cartWarehouse}». Очистить корзину и добавить товар со склада «${wh}»?`;
+        if (typeof tg.showConfirm === "function") {
+          tg.showConfirm(msg, (confirmed) => {
+            if (!confirmed) return;
+            cart = [];
+            pushItemToCart(prod, wh);
+          });
+          return;
+        }
+        tg.showAlert(`Нельзя смешивать склады в одном заказе: сейчас в корзине «${cartWarehouse}».`);
+        return;
+      }
+
+      pushItemToCart(prod, wh);
     }
 
     function changeQty(index, delta) {
@@ -160,7 +180,10 @@
     function renderCartBar() {
       const count = cart.reduce((acc, item) => acc + item.qty, 0);
       const sum = cart.reduce((acc, item) => acc + item.price * item.qty, 0);
-      document.getElementById("cart-count").textContent = count ? `В корзине: ${count} шт.` : "Корзина пуста";
+      const wh = cart[0]?.warehouse;
+      document.getElementById("cart-count").textContent = count
+        ? `В корзине: ${count} шт. (${wh})`
+        : "Корзина пуста";
       document.getElementById("cart-sum").textContent = `${sum} ₽`;
     }
 

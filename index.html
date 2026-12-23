@@ -1,4 +1,4 @@
-  <!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
@@ -127,6 +127,8 @@
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .danger { background: #d64545; color: #fff; margin-left: 6px; }
     .ghost { background: rgba(255,255,255,0.1); color: var(--text); }
+    .card-qty { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 9px; padding: 3px 6px; }
+    .card-qty-val { font-size: 14px; font-weight: 700; min-width: 18px; text-align: center; }
     .admin-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .mini-btn { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
     #admin-panel { display: none; border: 1.5px dashed var(--accent); padding: 12px; margin-bottom: 16px; border-radius: 12px; background: var(--card); }
@@ -368,6 +370,24 @@
       return `<span class="badge">В наличии: ${n} шт.</span>`;
     }
 
+    function renderCardCartControl(prod, wh, stock) {
+      if (stock <= 0) {
+        return `<button disabled>Закончилось</button>`;
+      }
+      const existing = cart.find(item => Number(item.id) === Number(prod.id) && item.warehouse === wh);
+      if (!existing) {
+        return `<button onclick="addToCart(${prod.id})">В корзину</button>`;
+      }
+      const plusDisabled = existing.qty >= stock ? "disabled" : "";
+      return `
+        <div class="card-qty">
+          <button class="ghost qty-btn" onclick="changeProductQty(${prod.id}, -1)">−</button>
+          <span class="card-qty-val">${existing.qty}</span>
+          <button class="qty-btn" onclick="changeProductQty(${prod.id}, 1)" ${plusDisabled}>+</button>
+        </div>
+      `;
+    }
+
     function renderCatalog() {
       const div = document.getElementById("catalog");
       const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
@@ -389,7 +409,6 @@
       div.innerHTML = filtered.map(p => {
         const wh = p.warehouse || "Пнз";
         const stock = Number(p.stock ?? 0);
-        const disabled = stock <= 0 ? "disabled" : "";
         const newBadge = isNewProduct(p) ? `<span class="badge new">Новинка</span>` : "";
         return `
           <div class="card">
@@ -400,7 +419,7 @@
               ${renderStockBadge(stock)}<br>
               <b>${p.name}</b><br>
               <span>${p.price} ₽</span><br><br>
-              <button onclick="addToCart(${p.id})" ${disabled}>${stock <= 0 ? "Закончилось" : "В корзину"}</button>
+              ${renderCardCartControl(p, wh, stock)}
               ${isAdmin ? `
                 <div class="admin-actions">
                   <button class="ghost mini-btn" onclick="adjustStock(${p.id}, -1)">-1 шт</button>
@@ -450,7 +469,7 @@
     }
 
     function pushItemToCart(prod, wh, stock) {
-      const existing = cart.find(item => item.id === prod.id && item.warehouse === wh);
+      const existing = cart.find(item => Number(item.id) === Number(prod.id) && item.warehouse === wh);
       const currentQty = existing ? existing.qty : 0;
       if (currentQty + 1 > stock) {
         return tg.showAlert(`На складе «${wh}» доступно только ${stock} шт.`);
@@ -463,11 +482,12 @@
       }
       saveCartToStorage();
       renderCartBar();
+      renderCatalog();
       tg.showAlert(`Добавлено в корзину: ${prod.name} (${wh})`);
     }
 
     function addToCart(productId) {
-      const prod = allProducts.find(p => p.id === productId);
+      const prod = allProducts.find(p => Number(p.id) === Number(productId));
       if (!prod) return;
       const wh = prod.warehouse || "Пнз";
       const stock = Number(prod.stock ?? 0);
@@ -491,6 +511,14 @@
       pushItemToCart(prod, wh, stock);
     }
 
+    function changeProductQty(productId, delta) {
+      const prod = allProducts.find(p => Number(p.id) === Number(productId));
+      const wh = prod?.warehouse || currentWarehouse;
+      const idx = cart.findIndex(item => Number(item.id) === Number(productId) && item.warehouse === wh);
+      if (idx === -1) return;
+      changeQty(idx, delta);
+    }
+
     function changeQty(index, delta) {
       const item = cart[index];
       if (!item) return;
@@ -502,7 +530,10 @@
       if (item.qty <= 0) cart.splice(index, 1);
       saveCartToStorage();
       renderCartBar();
-      renderCartModal();
+      renderCatalog();
+      if (document.getElementById("cart-modal").classList.contains("open")) {
+        renderCartModal();
+      }
     }
 
     function renderCartBar() {

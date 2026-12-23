@@ -28,8 +28,7 @@
     }
 
     body[data-theme="base"] .snow,
-    body[data-theme="base"] .garland,
-    body[data-theme="base"] .winter-chip {
+    body[data-theme="base"] .garland {
       display: none;
     }
     body[data-theme="base"] {
@@ -99,14 +98,17 @@
       margin-bottom: 10px;
     }
     .brand-title { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
-    .winter-chip {
+    .report-btn {
       font-size: 12px;
-      padding: 4px 10px;
+      padding: 5px 11px;
       border-radius: 999px;
       background: var(--frost);
       border: 1px solid var(--border);
-      color: #dff3ff;
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
     }
+    .report-btn:hover { border-color: var(--accent); }
 
     .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
     .tab { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-weight: 600; cursor: pointer; }
@@ -134,7 +136,8 @@
     .theme-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
     .theme-row select { margin: 0; }
     .theme-row button { white-space: nowrap; }
-    input, select { width: 100%; padding: 9px; margin: 6px 0; box-sizing: border-box; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+    input, select, textarea { width: 100%; padding: 9px; margin: 6px 0; box-sizing: border-box; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-family: inherit; }
+    textarea { min-height: 96px; resize: vertical; }
     .empty { opacity: 0.75; text-align: center; padding: 24px 8px; }
 
     .cart-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px; background: #101c22; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 20; }
@@ -170,7 +173,7 @@
 
     <div class="header-row">
       <div class="brand-title">Каталог</div>
-      <span class="winter-chip" id="theme-chip">Winter Edition</span>
+      <button type="button" class="report-btn" onclick="openReportModal()">Поддержка</button>
     </div>
 
     <div id="admin-panel">
@@ -227,6 +230,21 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="report-modal" onclick="if(event.target===this) closeReportModal()">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 style="margin:0;">Сообщите об ошибке</h3>
+        <button class="ghost" onclick="closeReportModal()">Закрыть</button>
+      </div>
+      <div style="font-size:12px; opacity:0.78; margin-bottom:6px; line-height:1.35;">
+        Если нашли баг, неверную цену, битое фото или зависла корзина — напишите сюда, разберёмся. Склад, тема и корзина приложатся сами.
+      </div>
+      <textarea id="report-text" placeholder="Например: на складе Пнз не добавляется товар в корзину или перепутана цена..."></textarea>
+      <button class="checkout-btn" id="report-submit-btn" onclick="submitBugReport()">Отправить</button>
+      <button type="button" class="ghost checkout-btn" onclick="copyBugReport()">Скопировать текст с контекстом</button>
+    </div>
+  </div>
+
   <div class="image-backdrop" id="image-modal" onclick="if(event.target===this) closeImagePreview()">
     <div class="image-dialog">
       <div class="image-head">
@@ -243,6 +261,7 @@
 
     const ADMIN_ID = 1081322518;
     const API_URL = "https://8-xt18.onrender.com";
+    const SUPPORT_URL = ""; // Например, "https://t.me/your_bot" для запасного открытия чата
     const CART_STORAGE_KEY = "mfd_cart_v1";
     const THEME_STORAGE_KEY = "mfd_theme_v1";
     const ALLOWED_THEMES = ["winter", "base", "promo"];
@@ -264,6 +283,87 @@
         .replace(/'/g, "&#39;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
+    }
+
+    function buildReportPayload(message) {
+      const search = document.getElementById("search-input")?.value || "";
+      return {
+        message,
+        warehouse: currentWarehouse,
+        theme: document.body.dataset.theme || "winter",
+        search,
+        cart_count: cart.reduce((acc, i) => acc + i.qty, 0),
+        user: { id: user.id, username: user.username || "" }
+      };
+    }
+
+    function formatReportText(message) {
+      const p = buildReportPayload(message);
+      const who = p.user.username ? `@${p.user.username} (${p.user.id})` : String(p.user.id);
+      return [
+        "Обращение в поддержку MfD TWA",
+        `Пользователь: ${who}`,
+        `Склад: ${p.warehouse} | Тема: ${p.theme}`,
+        p.search ? `Поиск: ${p.search}` : "",
+        `В корзине: ${p.cart_count} шт.`,
+        `Сообщение: ${p.message}`
+      ].filter(Boolean).join("\n");
+    }
+
+    function openReportModal() {
+      document.getElementById("report-modal").classList.add("open");
+      document.getElementById("report-text").focus();
+    }
+
+    function closeReportModal() {
+      document.getElementById("report-modal").classList.remove("open");
+    }
+
+    async function copyBugReport() {
+      const text = document.getElementById("report-text").value.trim() || "Без описания";
+      const formatted = formatReportText(text);
+      try {
+        await navigator.clipboard.writeText(formatted);
+        tg.showAlert("Текст обращения скопирован в буфер обмена");
+      } catch (_) {
+        tg.showAlert("Не удалось скопировать автоматически");
+      }
+    }
+
+    async function submitBugReport() {
+      const textarea = document.getElementById("report-text");
+      const message = textarea.value.trim();
+      if (!message) return tg.showAlert("Напиши коротко, что случилось");
+
+      const btn = document.getElementById("report-submit-btn");
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(`${API_URL}/report`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(buildReportPayload(message))
+        });
+        if (res.ok) {
+          textarea.value = "";
+          closeReportModal();
+          btn.disabled = false;
+          return tg.showAlert("Спасибо! Сообщение об ошибке отправлено.");
+        }
+      } catch (_) {}
+
+      btn.disabled = false;
+      const formatted = formatReportText(message);
+      try { await navigator.clipboard.writeText(formatted); } catch (_) {}
+
+      if (SUPPORT_URL && typeof tg.openTelegramLink === "function") {
+        closeReportModal();
+        tg.showAlert("Текст скопирован — сейчас открою чат поддержки, просто вставь его.");
+        tg.openTelegramLink(SUPPORT_URL);
+        return;
+      }
+
+      tg.showAlert("Сервер пока не принимает обращения напрямую. Текст с контекстом скопирован — отправь его в чат.");
     }
 
     function openImagePreview(event, src, title) {
@@ -289,6 +389,7 @@
       if (e.key === "Escape") {
         closeImagePreview();
         closeCart();
+        closeReportModal();
       }
     });
 
@@ -299,10 +400,6 @@
     function applyTheme(theme) {
       const safe = normalizeTheme(theme);
       document.body.dataset.theme = safe;
-      const chip = document.getElementById("theme-chip");
-      if (chip) {
-        chip.textContent = safe === "winter" ? "Winter Edition" : "Promo";
-      }
       const select = document.getElementById("theme-select");
       if (select) select.value = safe;
       try {

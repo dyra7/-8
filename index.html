@@ -93,9 +93,13 @@
     .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
     .tab { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-weight: 600; cursor: pointer; }
     .tab.active { background: var(--accent); color: var(--accent-text); border-color: transparent; }
-    .search-box { margin-bottom: 12px; }
-    .search-input { width: 100%; padding: 9px 12px; margin: 0; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 14px; outline: none; }
+
+    .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .search-input { flex: 1; padding: 9px 12px; margin: 0; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 14px; outline: none; }
     .search-input:focus { border-color: var(--accent); }
+    .lucky-btn { white-space: nowrap; padding: 9px 12px; border-radius: 10px; background: var(--frost); color: var(--text); border: 1px solid var(--border); font-weight: 600; font-size: 13px; cursor: pointer; }
+    .lucky-btn:active { transform: scale(0.97); }
+
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 12px; display: flex; gap: 12px; align-items: center; box-shadow: 0 6px 18px rgba(0,0,0,0.22); }
     .card img { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; background: #1d2f38; border: 1px solid var(--border); }
     .info { flex: 1; }
@@ -122,6 +126,33 @@
     .qty-controls { display: flex; align-items: center; gap: 6px; }
     .qty-btn { padding: 4px 10px; font-size: 15px; }
     .checkout-btn { width: 100%; padding: 12px; font-size: 15px; margin-top: 8px; }
+
+    /* Модалка рулетки */
+    .roulette-backdrop { align-items: center; justify-content: center; padding: 16px; }
+    .roulette-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 16px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+    .roulette-img {
+      width: 112px;
+      height: 112px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #1d2f38;
+      margin: 8px auto 10px;
+      display: block;
+    }
+    .roulette-name { font-size: 16px; font-weight: 700; min-height: 22px; margin-bottom: 4px; }
+    .roulette-meta { font-size: 14px; opacity: 0.85; min-height: 20px; margin-bottom: 14px; }
+    .roulette-actions { display: flex; gap: 8px; }
+    .roulette-actions button { flex: 1; padding: 10px; }
   </style>
 </head>
 <body>
@@ -158,8 +189,9 @@
       <button class="tab" id="tab-Срдб" onclick="switchWarehouse('Срдб')">Срдб</button>
     </div>
 
-    <div class="search-box">
+    <div class="search-row">
       <input type="search" id="search-input" class="search-input" placeholder="Поиск по названию..." oninput="renderCatalog()">
+      <button class="lucky-btn" onclick="spinRandomProduct()">🎲 Мне повезёт</button>
     </div>
 
     <div id="catalog">Загрузка...</div>
@@ -185,6 +217,23 @@
     </div>
   </div>
 
+  <!-- Модалка рандомайзера -->
+  <div class="modal-backdrop roulette-backdrop" id="roulette-modal" onclick="if(event.target===this) closeRoulette()">
+    <div class="roulette-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+        <span class="winter-chip" id="roulette-status">Крутим...</span>
+        <button class="ghost mini-btn" onclick="closeRoulette()">Закрыть</button>
+      </div>
+      <img id="roulette-img" class="roulette-img" src="" alt="">
+      <div class="roulette-name" id="roulette-name"></div>
+      <div class="roulette-meta" id="roulette-meta"></div>
+      <div class="roulette-actions">
+        <button class="ghost" id="roulette-again-btn" onclick="spinRandomProduct()">Ещё раз</button>
+        <button id="roulette-add-btn" disabled>В корзину</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const tg = window.Telegram.WebApp;
     tg.expand();
@@ -197,6 +246,7 @@
     let currentWarehouse = "Пнз";
     let allProducts = [];
     let cart = loadCartFromStorage();
+    let rouletteTimer = null;
 
     if (user.id === ADMIN_ID) {
       document.getElementById("admin-panel").style.display = "block";
@@ -311,6 +361,62 @@
           </div>
         `;
       }).join("");
+    }
+
+    function showRoulettePreview(prod, isFinal) {
+      document.getElementById("roulette-img").src = prod.image || "";
+      document.getElementById("roulette-img").alt = prod.name || "";
+      document.getElementById("roulette-name").textContent = prod.name || "";
+      document.getElementById("roulette-meta").textContent = `${prod.price} ₽ • В наличии: ${Number(prod.stock ?? 0)} шт.`;
+      document.getElementById("roulette-status").textContent = isFinal ? `Склад: ${prod.warehouse || "Пнз"}` : "Крутим...";
+
+      const addBtn = document.getElementById("roulette-add-btn");
+      const againBtn = document.getElementById("roulette-again-btn");
+      againBtn.disabled = !isFinal;
+      addBtn.disabled = !isFinal;
+      addBtn.onclick = isFinal
+        ? () => {
+            addToCart(prod.id);
+            closeRoulette();
+          }
+        : null;
+    }
+
+    function spinRandomProduct() {
+      const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
+      const pool = allProducts.filter(p =>
+        (p.warehouse || "Пнз") === currentWarehouse &&
+        Number(p.stock ?? 0) > 0 &&
+        (!query || String(p.name || "").toLowerCase().includes(query))
+      );
+
+      if (pool.length === 0) {
+        return tg.showAlert("На этом складе нет доступных товаров для выбора");
+      }
+
+      if (rouletteTimer) clearInterval(rouletteTimer);
+      document.getElementById("roulette-modal").classList.add("open");
+
+      let ticks = 0;
+      rouletteTimer = setInterval(() => {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        showRoulettePreview(pick, false);
+        ticks++;
+        if (ticks >= 8) {
+          clearInterval(rouletteTimer);
+          rouletteTimer = null;
+          const winner = pool[Math.floor(Math.random() * pool.length)];
+          showRoulettePreview(winner, true);
+        }
+      }, 70);
+    }
+
+    function closeRoulette() {
+      if (rouletteTimer) {
+        clearInterval(rouletteTimer);
+        rouletteTimer = null;
+      }
+      document.getElementById("roulette-modal").classList.remove("open");
     }
 
     async function patchProduct(id, body) {

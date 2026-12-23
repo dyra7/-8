@@ -27,7 +27,6 @@
       overflow-x: hidden;
     }
 
-    /* Темы витрины */
     body[data-theme="base"] .snow,
     body[data-theme="base"] .garland,
     body[data-theme="base"] .winter-chip {
@@ -48,7 +47,6 @@
         linear-gradient(180deg, #0c1715 0%, var(--bg) 100%);
     }
 
-    /* Лёгкий снегопад без перехвата кликов */
     .snow {
       position: fixed;
       inset: 0;
@@ -70,7 +68,6 @@
 
     .app-layer { position: relative; z-index: 2; }
 
-    /* Тонкая гирлянда сверху */
     .garland {
       display: flex;
       justify-content: space-around;
@@ -118,10 +115,12 @@
     .search-input { width: 100%; padding: 9px 12px; margin: 0; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 14px; outline: none; }
     .search-input:focus { border-color: var(--accent); }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 12px; display: flex; gap: 12px; align-items: center; box-shadow: 0 6px 18px rgba(0,0,0,0.22); }
+    .card.hidden-card { opacity: 0.65; border-style: dashed; }
     .card img { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; background: #1d2f38; border: 1px solid var(--border); }
     .info { flex: 1; }
     .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--frost); margin-bottom: 6px; margin-right: 4px; }
     .badge.new { background: rgba(89, 193, 152, 0.22); color: #9ef0ce; border: 1px solid rgba(89, 193, 152, 0.4); }
+    .badge.hidden-badge { background: rgba(255, 255, 255, 0.12); color: #cbd8df; }
     .badge.out { background: rgba(229, 57, 53, 0.24); color: #ff9b99; }
     button { background: var(--accent); color: var(--accent-text); border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -132,6 +131,12 @@
     .admin-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .mini-btn { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
     #admin-panel { display: none; border: 1.5px dashed var(--accent); padding: 12px; margin-bottom: 16px; border-radius: 12px; background: var(--card); }
+    .admin-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 10px; cursor: pointer; }
+    .admin-toggle input { width: auto; margin: 0; }
+    .admin-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .admin-section h4 { margin: 0 0 6px; font-size: 14px; }
+    textarea { width: 100%; min-height: 88px; padding: 9px; margin: 6px 0; box-sizing: border-box; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; resize: vertical; }
+    .bulk-meta { font-size: 12px; opacity: 0.85; margin-bottom: 8px; line-height: 1.35; }
     .theme-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
     .theme-row select { margin: 0; }
     .theme-row button { white-space: nowrap; }
@@ -178,6 +183,22 @@
       </select>
       <input type="text" id="p-img" placeholder="Ссылка на фото (https://...)">
       <button onclick="addProduct()">Добавить товар</button>
+
+      <label class="admin-toggle">
+        <input type="checkbox" id="show-hidden-toggle" onchange="renderCatalog()">
+        Показывать скрытые позиции на витрине
+      </label>
+
+      <div class="admin-section">
+        <h4>Массовое обновление цен и остатков</h4>
+        <select id="bulk-warehouse">
+          <option value="Пнз">Склад для списка: Пнз</option>
+          <option value="Срдб">Склад для списка: Срдб</option>
+        </select>
+        <textarea id="bulk-input" placeholder="Название | цена | шт&#10;Например: RICK MORTY BAD TRIP 60MG 30ml | 320 | 15" oninput="updateBulkPreview()"></textarea>
+        <div class="bulk-meta" id="bulk-preview">К обновлению: 0 позиций</div>
+        <button type="button" id="bulk-apply-btn" onclick="applyBulkUpdate()">Обновить списком</button>
+      </div>
 
       <div class="theme-row">
         <select id="theme-select">
@@ -241,6 +262,10 @@
       document.getElementById("admin-panel").style.display = "block";
     }
 
+    function isProductHidden(prod) {
+      return Boolean(prod?.hidden ?? prod?.is_hidden ?? prod?.archived ?? false);
+    }
+
     function normalizeTheme(theme) {
       return ALLOWED_THEMES.includes(theme) ? theme : "winter";
     }
@@ -295,6 +320,103 @@
       }
     }
 
+    function parseBulkLines(rawText, warehouse) {
+      const lines = String(rawText || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const matched = [];
+      const notFound = [];
+      const emptyPatch = [];
+
+      for (const line of lines) {
+        const parts = line.split("|").map(s => (s || "").trim());
+        const rawName = parts[0] || "";
+        const rawPrice = parts[1] ?? "";
+        const rawStock = parts[2] ?? "";
+        if (!rawName) continue;
+
+        const prod = allProducts.find(p =>
+          (p.warehouse || "Пнз") === warehouse &&
+          String(p.name || "").trim().toLowerCase() === rawName.toLowerCase()
+        );
+        if (!prod) {
+          notFound.push(rawName);
+          continue;
+        }
+
+        const patch = {};
+        if (rawPrice !== "" && Number.isFinite(Number(rawPrice)) && Number(rawPrice) >= 0) {
+          patch.price = Math.round(Number(rawPrice));
+        }
+        if (rawStock !== "" && Number.isFinite(Number(rawStock)) && Number(rawStock) >= 0) {
+          patch.stock = Math.max(0, Math.round(Number(rawStock)));
+        }
+
+        if (Object.keys(patch).length === 0) {
+          emptyPatch.push(prod.name);
+          continue;
+        }
+
+        matched.push({ id: prod.id, name: prod.name, patch });
+      }
+
+      return { matched, notFound, emptyPatch };
+    }
+
+    function updateBulkPreview() {
+      const preview = document.getElementById("bulk-preview");
+      if (!preview) return;
+      const wh = document.getElementById("bulk-warehouse")?.value || "Пнз";
+      const text = document.getElementById("bulk-input")?.value || "";
+      const { matched, notFound, emptyPatch } = parseBulkLines(text, wh);
+
+      const parts = [`Найдено: ${matched.length}`];
+      if (notFound.length) parts.push(`Не найдено: ${notFound.length}`);
+      if (emptyPatch.length) parts.push(`Без изменений: ${emptyPatch.length}`);
+      preview.textContent = parts.join(" • ");
+    }
+
+    async function applyBulkUpdate() {
+      const wh = document.getElementById("bulk-warehouse")?.value || "Пнз";
+      const text = document.getElementById("bulk-input")?.value || "";
+      const { matched, notFound } = parseBulkLines(text, wh);
+
+      if (matched.length === 0) {
+        return tg.showAlert("Нет подходящих строк для обновления");
+      }
+
+      const btn = document.getElementById("bulk-apply-btn");
+      btn.disabled = true;
+
+      let updatedCount = 0;
+      let failedCount = 0;
+
+      for (const item of matched) {
+        try {
+          const res = await fetch(`${API_URL}/products/${item.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...item.patch, admin_id: user.id })
+          });
+          if (res.ok) updatedCount++;
+          else failedCount++;
+        } catch (_) {
+          failedCount++;
+        }
+      }
+
+      btn.disabled = false;
+      switchWarehouse(wh);
+      await loadCatalog();
+      updateBulkPreview();
+
+      const report = [
+        `Обновлено: ${updatedCount}`,
+        failedCount ? `Ошибок: ${failedCount}` : "",
+        notFound.length ? `Не найдено: ${notFound.join(", ")}` : ""
+      ].filter(Boolean).join("\n");
+
+      tg.showAlert(report);
+    }
+
     function loadCartFromStorage() {
       try {
         const raw = localStorage.getItem(CART_STORAGE_KEY);
@@ -328,7 +450,7 @@
 
       for (const item of cart) {
         const prod = byId.get(Number(item.id));
-        if (!prod) continue;
+        if (!prod || isProductHidden(prod)) continue;
         const stock = Number(prod.stock ?? 0);
         if (stock <= 0) continue;
         nextCart.push({
@@ -371,6 +493,9 @@
     }
 
     function renderCardCartControl(prod, wh, stock) {
+      if (isProductHidden(prod)) {
+        return `<button disabled>Скрыто</button>`;
+      }
       if (stock <= 0) {
         return `<button disabled>Закончилось</button>`;
       }
@@ -391,11 +516,15 @@
     function renderCatalog() {
       const div = document.getElementById("catalog");
       const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
+      const isAdmin = user.id === ADMIN_ID;
+      const showHidden = isAdmin && Boolean(document.getElementById("show-hidden-toggle")?.checked);
 
       const filtered = allProducts.filter(p => {
         const sameWh = (p.warehouse || "Пнз") === currentWarehouse;
+        const hidden = isProductHidden(p);
+        const matchesVisibility = showHidden || !hidden;
         const matchesQuery = !query || String(p.name || "").toLowerCase().includes(query);
-        return sameWh && matchesQuery;
+        return sameWh && matchesVisibility && matchesQuery;
       });
 
       if (filtered.length === 0) {
@@ -405,16 +534,18 @@
         return;
       }
 
-      const isAdmin = user.id === ADMIN_ID;
       div.innerHTML = filtered.map(p => {
         const wh = p.warehouse || "Пнз";
         const stock = Number(p.stock ?? 0);
-        const newBadge = isNewProduct(p) ? `<span class="badge new">Новинка</span>` : "";
+        const hidden = isProductHidden(p);
+        const newBadge = !hidden && isNewProduct(p) ? `<span class="badge new">Новинка</span>` : "";
+        const hiddenBadge = hidden ? `<span class="badge hidden-badge">Скрыто</span>` : "";
         return `
-          <div class="card">
+          <div class="card ${hidden ? "hidden-card" : ""}">
             <img src="${p.image}" alt="${p.name}">
             <div class="info">
               <span class="badge">Склад: ${wh}</span>
+              ${hiddenBadge}
               ${newBadge}
               ${renderStockBadge(stock)}<br>
               <b>${p.name}</b><br>
@@ -425,6 +556,7 @@
                   <button class="ghost mini-btn" onclick="adjustStock(${p.id}, -1)">-1 шт</button>
                   <button class="ghost mini-btn" onclick="adjustStock(${p.id}, 1)">+1 шт</button>
                   <button class="ghost mini-btn" onclick="editPrice(${p.id}, ${p.price})">Цена</button>
+                  <button class="ghost mini-btn" onclick="toggleHidden(${p.id}, ${!hidden})">${hidden ? "Вернуть" : "Скрыть"}</button>
                   <button class="danger mini-btn" onclick="delProduct(${p.id})">Удалить</button>
                 </div>
               ` : ""}
@@ -449,6 +581,10 @@
       } catch (err) {
         tg.showAlert("Ошибка сети: " + err.message);
       }
+    }
+
+    async function toggleHidden(id, nextHidden) {
+      await patchProduct(id, { hidden: Boolean(nextHidden) });
     }
 
     async function adjustStock(id, delta) {
@@ -488,7 +624,7 @@
 
     function addToCart(productId) {
       const prod = allProducts.find(p => Number(p.id) === Number(productId));
-      if (!prod) return;
+      if (!prod || isProductHidden(prod)) return;
       const wh = prod.warehouse || "Пнз";
       const stock = Number(prod.stock ?? 0);
       if (stock <= 0) return tg.showAlert("Этот товар закончился");
@@ -627,6 +763,7 @@
         syncCartWithProducts();
         renderCartBar();
         renderCatalog();
+        updateBulkPreview();
       } catch (err) {
         div.innerHTML = `<div class="empty">Не удалось загрузить каталог</div>`;
       }
@@ -680,6 +817,7 @@
       }
     }
 
+    document.getElementById("bulk-warehouse")?.addEventListener("change", updateBulkPreview);
     renderCartBar();
     loadTheme();
     loadCatalog();

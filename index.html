@@ -27,6 +27,27 @@
       overflow-x: hidden;
     }
 
+    /* Темы витрины */
+    body[data-theme="base"] .snow,
+    body[data-theme="base"] .garland,
+    body[data-theme="base"] .winter-chip {
+      display: none;
+    }
+    body[data-theme="base"] {
+      background: linear-gradient(180deg, #0d1317 0%, var(--bg) 100%);
+    }
+    body[data-theme="promo"] .snow,
+    body[data-theme="promo"] .garland {
+      display: none;
+    }
+    body[data-theme="promo"] {
+      --accent: #59c198;
+      --accent-text: #081410;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(89, 193, 152, 0.24), transparent 55%),
+        linear-gradient(180deg, #0c1715 0%, var(--bg) 100%);
+    }
+
     /* Лёгкий снегопад без перехвата кликов */
     .snow {
       position: fixed;
@@ -93,13 +114,9 @@
     .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
     .tab { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-weight: 600; cursor: pointer; }
     .tab.active { background: var(--accent); color: var(--accent-text); border-color: transparent; }
-
-    .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
-    .search-input { flex: 1; padding: 9px 12px; margin: 0; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 14px; outline: none; }
+    .search-box { margin-bottom: 12px; }
+    .search-input { width: 100%; padding: 9px 12px; margin: 0; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 14px; outline: none; }
     .search-input:focus { border-color: var(--accent); }
-    .lucky-btn { white-space: nowrap; padding: 9px 12px; border-radius: 10px; background: var(--frost); color: var(--text); border: 1px solid var(--border); font-weight: 600; font-size: 13px; cursor: pointer; }
-    .lucky-btn:active { transform: scale(0.97); }
-
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 12px; display: flex; gap: 12px; align-items: center; box-shadow: 0 6px 18px rgba(0,0,0,0.22); }
     .card img { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; background: #1d2f38; border: 1px solid var(--border); }
     .info { flex: 1; }
@@ -112,6 +129,9 @@
     .admin-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .mini-btn { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
     #admin-panel { display: none; border: 1.5px dashed var(--accent); padding: 12px; margin-bottom: 16px; border-radius: 12px; background: var(--card); }
+    .theme-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .theme-row select { margin: 0; }
+    .theme-row button { white-space: nowrap; }
     input, select { width: 100%; padding: 9px; margin: 6px 0; box-sizing: border-box; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
     .empty { opacity: 0.75; text-align: center; padding: 24px 8px; }
 
@@ -126,36 +146,9 @@
     .qty-controls { display: flex; align-items: center; gap: 6px; }
     .qty-btn { padding: 4px 10px; font-size: 15px; }
     .checkout-btn { width: 100%; padding: 12px; font-size: 15px; margin-top: 8px; }
-
-    /* Модалка рулетки */
-    .roulette-backdrop { align-items: center; justify-content: center; padding: 16px; }
-    .roulette-card {
-      width: 100%;
-      max-width: 340px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px 16px;
-      text-align: center;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
-    }
-    .roulette-img {
-      width: 112px;
-      height: 112px;
-      object-fit: cover;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #1d2f38;
-      margin: 8px auto 10px;
-      display: block;
-    }
-    .roulette-name { font-size: 16px; font-weight: 700; min-height: 22px; margin-bottom: 4px; }
-    .roulette-meta { font-size: 14px; opacity: 0.85; min-height: 20px; margin-bottom: 14px; }
-    .roulette-actions { display: flex; gap: 8px; }
-    .roulette-actions button { flex: 1; padding: 10px; }
   </style>
 </head>
-<body>
+<body data-theme="winter">
   <div class="snow"></div>
 
   <div class="app-layer">
@@ -168,7 +161,7 @@
 
     <div class="header-row">
       <div class="brand-title">Каталог</div>
-      <span class="winter-chip">Winter Edition</span>
+      <span class="winter-chip" id="theme-chip">Winter Edition</span>
     </div>
 
     <div id="admin-panel">
@@ -182,6 +175,15 @@
       </select>
       <input type="text" id="p-img" placeholder="Ссылка на фото (https://...)">
       <button onclick="addProduct()">Добавить товар</button>
+
+      <div class="theme-row">
+        <select id="theme-select">
+          <option value="winter">Тема: Winter</option>
+          <option value="base">Тема: Base</option>
+          <option value="promo">Тема: Promo</option>
+        </select>
+        <button type="button" onclick="saveTheme()">Применить</button>
+      </div>
     </div>
 
     <div class="tabs">
@@ -189,9 +191,8 @@
       <button class="tab" id="tab-Срдб" onclick="switchWarehouse('Срдб')">Срдб</button>
     </div>
 
-    <div class="search-row">
+    <div class="search-box">
       <input type="search" id="search-input" class="search-input" placeholder="Поиск по названию..." oninput="renderCatalog()">
-      <button class="lucky-btn" onclick="spinRandomProduct()">🎲 Мне повезёт</button>
     </div>
 
     <div id="catalog">Загрузка...</div>
@@ -217,23 +218,6 @@
     </div>
   </div>
 
-  <!-- Модалка рандомайзера -->
-  <div class="modal-backdrop roulette-backdrop" id="roulette-modal" onclick="if(event.target===this) closeRoulette()">
-    <div class="roulette-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-        <span class="winter-chip" id="roulette-status">Крутим...</span>
-        <button class="ghost mini-btn" onclick="closeRoulette()">Закрыть</button>
-      </div>
-      <img id="roulette-img" class="roulette-img" src="" alt="">
-      <div class="roulette-name" id="roulette-name"></div>
-      <div class="roulette-meta" id="roulette-meta"></div>
-      <div class="roulette-actions">
-        <button class="ghost" id="roulette-again-btn" onclick="spinRandomProduct()">Ещё раз</button>
-        <button id="roulette-add-btn" disabled>В корзину</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     const tg = window.Telegram.WebApp;
     tg.expand();
@@ -241,15 +225,70 @@
     const ADMIN_ID = 1081322518;
     const API_URL = "https://8-xt18.onrender.com";
     const CART_STORAGE_KEY = "mfd_cart_v1";
+    const THEME_STORAGE_KEY = "mfd_theme_v1";
+    const ALLOWED_THEMES = ["winter", "base", "promo"];
     const user = tg.initDataUnsafe?.user || { id: 0, username: "", first_name: "Гость" };
 
     let currentWarehouse = "Пнз";
     let allProducts = [];
     let cart = loadCartFromStorage();
-    let rouletteTimer = null;
 
     if (user.id === ADMIN_ID) {
       document.getElementById("admin-panel").style.display = "block";
+    }
+
+    function normalizeTheme(theme) {
+      return ALLOWED_THEMES.includes(theme) ? theme : "winter";
+    }
+
+    function applyTheme(theme) {
+      const safe = normalizeTheme(theme);
+      document.body.dataset.theme = safe;
+      const chip = document.getElementById("theme-chip");
+      if (chip) {
+        chip.textContent = safe === "winter" ? "Winter Edition" : "Promo";
+      }
+      const select = document.getElementById("theme-select");
+      if (select) select.value = safe;
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, safe);
+      } catch (_) {}
+    }
+
+    async function loadTheme() {
+      let localTheme = "winter";
+      try {
+        localTheme = normalizeTheme(localStorage.getItem(THEME_STORAGE_KEY));
+      } catch (_) {}
+      applyTheme(localTheme);
+
+      try {
+        const res = await fetch(`${API_URL}/config/theme`);
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        if (data?.theme) applyTheme(data.theme);
+      } catch (_) {}
+    }
+
+    async function saveTheme() {
+      const select = document.getElementById("theme-select");
+      const theme = normalizeTheme(select?.value);
+      applyTheme(theme);
+
+      try {
+        const res = await fetch(`${API_URL}/config/theme`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ theme, admin_id: user.id })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return tg.showAlert("Тема применена локально, сервер вернул: " + (data.detail || res.status));
+        }
+        tg.showAlert(`Тема «${theme}» сохранена`);
+      } catch (_) {
+        tg.showAlert("Тема применена локально (сервер недоступен)");
+      }
     }
 
     function loadCartFromStorage() {
@@ -361,62 +400,6 @@
           </div>
         `;
       }).join("");
-    }
-
-    function showRoulettePreview(prod, isFinal) {
-      document.getElementById("roulette-img").src = prod.image || "";
-      document.getElementById("roulette-img").alt = prod.name || "";
-      document.getElementById("roulette-name").textContent = prod.name || "";
-      document.getElementById("roulette-meta").textContent = `${prod.price} ₽ • В наличии: ${Number(prod.stock ?? 0)} шт.`;
-      document.getElementById("roulette-status").textContent = isFinal ? `Склад: ${prod.warehouse || "Пнз"}` : "Крутим...";
-
-      const addBtn = document.getElementById("roulette-add-btn");
-      const againBtn = document.getElementById("roulette-again-btn");
-      againBtn.disabled = !isFinal;
-      addBtn.disabled = !isFinal;
-      addBtn.onclick = isFinal
-        ? () => {
-            addToCart(prod.id);
-            closeRoulette();
-          }
-        : null;
-    }
-
-    function spinRandomProduct() {
-      const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
-      const pool = allProducts.filter(p =>
-        (p.warehouse || "Пнз") === currentWarehouse &&
-        Number(p.stock ?? 0) > 0 &&
-        (!query || String(p.name || "").toLowerCase().includes(query))
-      );
-
-      if (pool.length === 0) {
-        return tg.showAlert("На этом складе нет доступных товаров для выбора");
-      }
-
-      if (rouletteTimer) clearInterval(rouletteTimer);
-      document.getElementById("roulette-modal").classList.add("open");
-
-      let ticks = 0;
-      rouletteTimer = setInterval(() => {
-        const pick = pool[Math.floor(Math.random() * pool.length)];
-        showRoulettePreview(pick, false);
-        ticks++;
-        if (ticks >= 8) {
-          clearInterval(rouletteTimer);
-          rouletteTimer = null;
-          const winner = pool[Math.floor(Math.random() * pool.length)];
-          showRoulettePreview(winner, true);
-        }
-      }, 70);
-    }
-
-    function closeRoulette() {
-      if (rouletteTimer) {
-        clearInterval(rouletteTimer);
-        rouletteTimer = null;
-      }
-      document.getElementById("roulette-modal").classList.remove("open");
     }
 
     async function patchProduct(id, body) {
@@ -654,6 +637,7 @@
     }
 
     renderCartBar();
+    loadTheme();
     loadCatalog();
   </script>
 </body>

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+  <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
@@ -121,6 +121,7 @@
     .card img { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; background: #1d2f38; border: 1px solid var(--border); }
     .info { flex: 1; }
     .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--frost); margin-bottom: 6px; margin-right: 4px; }
+    .badge.new { background: rgba(89, 193, 152, 0.22); color: #9ef0ce; border: 1px solid rgba(89, 193, 152, 0.4); }
     .badge.out { background: rgba(229, 57, 53, 0.24); color: #ff9b99; }
     button { background: var(--accent); color: var(--accent-text); border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -227,6 +228,7 @@
     const CART_STORAGE_KEY = "mfd_cart_v1";
     const THEME_STORAGE_KEY = "mfd_theme_v1";
     const ALLOWED_THEMES = ["winter", "base", "promo"];
+    const NEW_PRODUCT_DAYS = 4;
     const user = tg.initDataUnsafe?.user || { id: 0, username: "", first_name: "Гость" };
 
     let currentWarehouse = "Пнз";
@@ -351,6 +353,15 @@
       renderCatalog();
     }
 
+    function isNewProduct(prod) {
+      const rawDate = prod?.created_at || prod?.createdAt || prod?.inserted_at || prod?.date_added;
+      if (!rawDate) return false;
+      const ts = Date.parse(rawDate);
+      if (Number.isNaN(ts)) return false;
+      const ageDays = (Date.now() - ts) / (1000 * 60 * 60 * 24);
+      return ageDays >= 0 && ageDays <= NEW_PRODUCT_DAYS;
+    }
+
     function renderStockBadge(stock) {
       const n = Number(stock ?? 0);
       if (n <= 0) return `<span class="badge out">Нет в наличии</span>`;
@@ -379,11 +390,13 @@
         const wh = p.warehouse || "Пнз";
         const stock = Number(p.stock ?? 0);
         const disabled = stock <= 0 ? "disabled" : "";
+        const newBadge = isNewProduct(p) ? `<span class="badge new">Новинка</span>` : "";
         return `
           <div class="card">
             <img src="${p.image}" alt="${p.name}">
             <div class="info">
               <span class="badge">Склад: ${wh}</span>
+              ${newBadge}
               ${renderStockBadge(stock)}<br>
               <b>${p.name}</b><br>
               <span>${p.price} ₽</span><br><br>

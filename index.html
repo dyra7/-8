@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <title>Магазин</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
@@ -139,6 +140,7 @@
     input, select, textarea { width: 100%; padding: 9px; margin: 6px 0; box-sizing: border-box; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-family: inherit; }
     textarea { min-height: 96px; resize: vertical; }
     .empty { opacity: 0.75; text-align: center; padding: 24px 8px; }
+    .tg-gate { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 16px; text-align: center; margin-top: 24px; }
 
     .cart-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px; background: #101c22; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 20; }
     .cart-bar-meta { font-size: 14px; line-height: 1.25; }
@@ -261,18 +263,42 @@
 
     const ADMIN_ID = 1081322518;
     const API_URL = "https://8-xt18.onrender.com";
-    const SUPPORT_URL = ""; // Например, "https://t.me/your_bot" для запасного открытия чата
+    const SUPPORT_URL = "";
     const CART_STORAGE_KEY = "mfd_cart_v1";
     const THEME_STORAGE_KEY = "mfd_theme_v1";
     const ALLOWED_THEMES = ["winter", "base", "promo"];
     const NEW_PRODUCT_DAYS = 4;
+
+    const initData = tg.initData || "";
+    const hasTelegramAuth = Boolean(initData);
     const user = tg.initDataUnsafe?.user || { id: 0, username: "", first_name: "Гость" };
 
     let currentWarehouse = "Пнз";
     let allProducts = [];
     let cart = loadCartFromStorage();
 
-    if (user.id === ADMIN_ID) {
+    function apiHeaders(extra = {}) {
+      return {
+        "Content-Type": "application/json",
+        "X-Tg-Init-Data": initData,
+        ...extra
+      };
+    }
+
+    function renderTelegramGate(message) {
+      document.getElementById("admin-panel").style.display = "none";
+      document.querySelector(".tabs").style.display = "none";
+      document.querySelector(".search-box").style.display = "none";
+      document.querySelector(".cart-bar").style.display = "none";
+      document.getElementById("catalog").innerHTML = `
+        <div class="tg-gate">
+          <div style="font-size:16px;font-weight:700;margin-bottom:8px;">Доступ только через Telegram</div>
+          <div style="font-size:13px;opacity:0.8;line-height:1.45;">${escapeAttr(message)}</div>
+        </div>
+      `;
+    }
+
+    if (hasTelegramAuth && user.id === ADMIN_ID) {
       document.getElementById("admin-panel").style.display = "block";
     }
 
@@ -292,14 +318,13 @@
         warehouse: currentWarehouse,
         theme: document.body.dataset.theme || "winter",
         search,
-        cart_count: cart.reduce((acc, i) => acc + i.qty, 0),
-        user: { id: user.id, username: user.username || "" }
+        cart_count: cart.reduce((acc, i) => acc + i.qty, 0)
       };
     }
 
     function formatReportText(message) {
       const p = buildReportPayload(message);
-      const who = p.user.username ? `@${p.user.username} (${p.user.id})` : String(p.user.id);
+      const who = user.username ? `@${user.username} (${user.id})` : String(user.id);
       return [
         "Обращение в поддержку MfD TWA",
         `Пользователь: ${who}`,
@@ -341,7 +366,7 @@
       try {
         const res = await fetch(`${API_URL}/report`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: apiHeaders(),
           body: JSON.stringify(buildReportPayload(message))
         });
         if (res.ok) {
@@ -414,8 +439,11 @@
       } catch (_) {}
       applyTheme(localTheme);
 
+      if (!hasTelegramAuth) return;
       try {
-        const res = await fetch(`${API_URL}/config/theme`);
+        const res = await fetch(`${API_URL}/config/theme`, {
+          headers: { "X-Tg-Init-Data": initData }
+        });
         if (!res.ok) return;
         const data = await res.json().catch(() => ({}));
         if (data?.theme) applyTheme(data.theme);
@@ -430,8 +458,8 @@
       try {
         const res = await fetch(`${API_URL}/config/theme`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ theme, admin_id: user.id })
+          headers: apiHeaders(),
+          body: JSON.stringify({ theme })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -537,7 +565,7 @@
     }
 
     function handleCardClick(event, id, currentPrice) {
-      if (user.id !== ADMIN_ID) return;
+      if (!hasTelegramAuth || user.id !== ADMIN_ID) return;
       if (event.target.closest("button, .card-qty, .admin-actions, img")) return;
       editPrice(id, currentPrice);
     }
@@ -545,7 +573,7 @@
     function renderCatalog() {
       const div = document.getElementById("catalog");
       const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
-      const isAdmin = user.id === ADMIN_ID;
+      const isAdmin = hasTelegramAuth && user.id === ADMIN_ID;
 
       const filtered = allProducts.filter(p => {
         const sameWh = (p.warehouse || "Пнз") === currentWarehouse;
@@ -555,7 +583,7 @@
 
       if (filtered.length === 0) {
         div.innerHTML = query
-          ? `<div class="empty">По запросу «${query}» ничего не найдено</div>`
+          ? `<div class="empty">По запросу «${escapeAttr(query)}» ничего не найдено</div>`
           : `<div class="empty">На складе «${currentWarehouse}» пока нет товаров</div>`;
         return;
       }
@@ -573,7 +601,7 @@
               <span class="badge">Склад: ${wh}</span>
               ${newBadge}
               ${renderStockBadge(stock)}<br>
-              <b>${p.name}</b><br>
+              <b>${safeName}</b><br>
               <span>${p.price} ₽</span><br><br>
               ${renderCardCartControl(p, wh, stock)}
               ${isAdmin ? `
@@ -594,8 +622,8 @@
       try {
         const res = await fetch(`${API_URL}/products/${id}`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...body, admin_id: user.id })
+          headers: apiHeaders(),
+          body: JSON.stringify(body)
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -727,7 +755,7 @@
       container.innerHTML = cart.map((item, idx) => `
         <div class="cart-item">
           <div>
-            <b>${item.name}</b><br>
+            <b>${escapeAttr(item.name)}</b><br>
             <span style="font-size:12px;opacity:0.75;">Склад: ${item.warehouse} • ${item.price} ₽ • ост. ${item.maxStock}</span>
           </div>
           <div class="qty-controls">
@@ -750,10 +778,9 @@
       try {
         const res = await fetch(`${API_URL}/order`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: apiHeaders(),
           body: JSON.stringify({
-            items: cart.map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty, warehouse: i.warehouse })),
-            user
+            items: cart.map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty, warehouse: i.warehouse }))
           })
         });
         const data = await res.json().catch(() => ({}));
@@ -776,8 +803,19 @@
 
     async function loadCatalog() {
       const div = document.getElementById("catalog");
+      if (!hasTelegramAuth) {
+        renderTelegramGate("Откройте витрину через кнопку в Telegram-боте MfD.");
+        return;
+      }
+
       try {
-        const res = await fetch(`${API_URL}/products`);
+        const res = await fetch(`${API_URL}/products`, {
+          headers: { "X-Tg-Init-Data": initData }
+        });
+        if (res.status === 401 || res.status === 403) {
+          renderTelegramGate("Сессия Telegram не прошла проверку. Перезапустите мини-приложение из бота.");
+          return;
+        }
         const products = await res.json();
         allProducts = Array.isArray(products) ? products : [];
         syncCartWithProducts();
@@ -799,8 +837,8 @@
       try {
         const res = await fetch(`${API_URL}/products`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, price, stock, warehouse, image, admin_id: user.id })
+          headers: apiHeaders(),
+          body: JSON.stringify({ name, price, stock, warehouse, image })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -823,7 +861,7 @@
       try {
         const res = await fetch(`${API_URL}/products/delete`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: apiHeaders(),
           body: JSON.stringify({ id })
         });
         const data = await res.json().catch(() => ({}));

@@ -84,7 +84,7 @@
 
     .app-layer { position: relative; z-index: 2; }
 
-    /* Гирлянда с огоньками и шарами (без полосатых штор) */
+    /* Гирлянда с огоньками и шарами */
     .lights-header {
       position: relative;
       margin: -12px -14px 12px;
@@ -185,19 +185,34 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
     }
 
-    /* Разные сугробы (не одинаковые) */
+    /* Реалистичный многослойный снег с фактурой и тенью */
     .snow-cap {
       position: absolute;
-      top: -8px;
-      height: 15px;
+      top: -11px;
+      left: 6px;
+      right: 6px;
+      height: 22px;
       pointer-events: none;
       z-index: 4;
-      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.24));
+      background-repeat: no-repeat;
+      background-position: center bottom;
+      background-size: 100% 100%;
+      filter:
+        drop-shadow(0 3px 3px rgba(6, 17, 13, 0.42))
+        drop-shadow(0 0 2px rgba(255, 255, 255, 0.55));
     }
-    .snow-cap.s0 { left: 6%;  width: 64%; height: 13px; border-radius: 18px 26px 8px 10px; background: linear-gradient(180deg, #ffffff, #dcecf4); }
-    .snow-cap.s1 { left: 18%; width: 74%; height: 16px; border-radius: 28px 14px 12px 8px;  background: linear-gradient(180deg, #ffffff, #d6e7f0); }
-    .snow-cap.s2 { left: 3%;  width: 56%; height: 12px; border-radius: 14px 30px 7px 11px;  background: linear-gradient(180deg, #ffffff, #e1eff6); }
-    .snow-cap.s3 { left: 26%; width: 68%; height: 15px; border-radius: 22px 20px 10px 7px;  background: linear-gradient(180deg, #ffffff, #d4e5ee); }
+    .snow-cap.s0 {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='65%25' stop-color='%23eef6fa'/%3E%3Cstop offset='100%25' stop-color='%23c4dce9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 29 C14 14, 34 11, 52 19 C66 8, 96 6, 118 18 C138 12, 156 17, 170 23 L170 33 L8 33 Z' fill='url(%23g)'/%3E%3Cpath d='M22 25 L154 25' stroke='%239ebfd0' stroke-width='1.5' stroke-opacity='0.35' stroke-dasharray='3 5'/%3E%3Ccircle cx='38' cy='19' r='1.4' fill='%23fff'/%3E%3Ccircle cx='88' cy='15' r='1.7' fill='%23fff'/%3E%3Ccircle cx='132' cy='20' r='1.2' fill='%23fff'/%3E%3C/svg%3E");
+    }
+    .snow-cap.s1 {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='68%25' stop-color='%23ebf4f9'/%3E%3Cstop offset='100%25' stop-color='%23bfd8e6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M24 31 C40 16, 72 13, 98 20 C124 5, 168 4, 198 17 C228 9, 266 10, 294 20 C318 13, 352 15, 374 27 L374 34 L24 34 Z' fill='url(%23g)'/%3E%3Cpath d='M124 14 C146 10, 174 11, 192 18' fill='none' stroke='%23b5d1e0' stroke-width='1.4' stroke-opacity='0.45'/%3E%3Ccircle cx='82' cy='18' r='1.5' fill='%23fff'/%3E%3Ccircle cx='164' cy='11' r='2' fill='%23fff'/%3E%3Ccircle cx='252' cy='16' r='1.4' fill='%23fff'/%3E%3Ccircle cx='336' cy='21' r='1.6' fill='%23fff'/%3E%3C/svg%3E");
+    }
+    .snow-cap.s2 {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='70%25' stop-color='%23edf5f9'/%3E%3Cstop offset='100%25' stop-color='%23c6dde9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M16 30 C32 18, 56 17, 78 22 C102 10, 134 11, 158 21 C182 14, 212 16, 236 25 C254 19, 272 22, 286 29 L286 34 L16 34 Z' fill='url(%23g)'/%3E%3Ccircle cx='66' cy='20' r='1.3' fill='%23fff'/%3E%3Ccircle cx='126' cy='15' r='1.8' fill='%23fff'/%3E%3Ccircle cx='208' cy='20' r='1.4' fill='%23fff'/%3E%3C/svg%3E");
+    }
+    .snow-cap.s3 {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='66%25' stop-color='%23eaf3f8'/%3E%3Cstop offset='100%25' stop-color='%23bcd6e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M48 31 C68 17, 108 12, 146 20 C178 6, 224 7, 260 19 C292 10, 332 13, 362 25 L362 34 L48 34 Z' fill='url(%23g)'/%3E%3Ccircle cx='122' cy='17' r='1.6' fill='%23fff'/%3E%3Ccircle cx='206' cy='12' r='2.1' fill='%23fff'/%3E%3Ccircle cx='304' cy='16' r='1.5' fill='%23fff'/%3E%3C/svg%3E");
+    }
 
     /* Вкладки складов */
     .tabs { display: flex; gap: 10px; margin-bottom: 14px; }

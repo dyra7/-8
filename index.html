@@ -56,7 +56,6 @@
       --gold-bright: #b8f5dc;
     }
 
-    /* Летящие снежинки */
     .snow-layer {
       position: fixed;
       inset: 0;
@@ -83,7 +82,6 @@
 
     .app-layer { position: relative; z-index: 2; }
 
-    /* Гирлянда с огоньками и шарами */
     .lights-header {
       position: relative;
       margin: -12px -14px 12px;
@@ -184,7 +182,6 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
     }
 
-    /* Вкладки складов */
     .tabs { display: flex; gap: 10px; margin-bottom: 12px; }
     .tab {
       position: relative;
@@ -216,11 +213,16 @@
       border: 1px solid rgba(240, 213, 150, 0.55);
     }
 
-    /* Поиск */
-    .search-box { position: relative; margin-bottom: 14px; }
+    .filters-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      align-items: stretch;
+    }
+    .search-box { flex: 1.4; min-width: 0; }
     .search-input {
       width: 100%;
-      padding: 11px 40px 11px 14px;
+      padding: 11px 12px;
       margin: 0;
       box-sizing: border-box;
       border-radius: 12px;
@@ -232,8 +234,22 @@
       outline: none;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
     }
+    .sort-select {
+      flex: 1;
+      min-width: 128px;
+      margin: 0;
+      padding: 10px 10px;
+      box-sizing: border-box;
+      border-radius: 12px;
+      border: 2px solid var(--gold);
+      background: #143326;
+      color: #fff8e7;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+    }
 
-    /* Карточки товаров */
     .card {
       position: relative;
       background: linear-gradient(180deg, #faf4e6, var(--card));
@@ -324,7 +340,6 @@
     .empty { opacity: 0.88; text-align: center; padding: 26px 10px; background: rgba(16, 36, 28, 0.72); border-radius: 14px; border: 1px solid var(--border); }
     .tg-gate { background: #10241c; border: 2px solid var(--gold); border-radius: 16px; padding: 22px 16px; text-align: center; margin-top: 24px; }
 
-    /* Нижняя панель корзины */
     .cart-bar {
       position: fixed;
       left: 10px;
@@ -423,8 +438,15 @@
       </button>
     </div>
 
-    <div class="search-box">
-      <input type="search" id="search-input" class="search-input" placeholder="Поиск по названию... 🎄" oninput="renderCatalog()">
+    <div class="filters-row">
+      <div class="search-box">
+        <input type="search" id="search-input" class="search-input" placeholder="Поиск... 🎄" oninput="renderCatalog()">
+      </div>
+      <select id="price-sort" class="sort-select" onchange="renderCatalog()">
+        <option value="default">Сортировка</option>
+        <option value="asc">Цена ↑</option>
+        <option value="desc">Цена ↓</option>
+      </select>
     </div>
 
     <div id="catalog">Загрузка...</div>
@@ -495,6 +517,10 @@
     let allProducts = [];
     let cart = loadCartFromStorage();
 
+    function isAdminUser() {
+      return hasTelegramAuth && Number(user.id) === ADMIN_ID;
+    }
+
     function spawnSnowflakes() {
       const layer = document.getElementById("snow-layer");
       if (!layer || layer.childElementCount > 0) return;
@@ -523,7 +549,7 @@
     function renderTelegramGate(message) {
       document.getElementById("admin-panel").style.display = "none";
       document.querySelector(".tabs").style.display = "none";
-      document.querySelector(".search-box").style.display = "none";
+      document.querySelector(".filters-row").style.display = "none";
       document.querySelector(".cart-bar").style.display = "none";
       document.getElementById("catalog").innerHTML = `
         <div class="tg-gate">
@@ -533,7 +559,7 @@
       `;
     }
 
-    if (hasTelegramAuth && user.id === ADMIN_ID) {
+    if (isAdminUser()) {
       document.getElementById("admin-panel").style.display = "block";
     }
 
@@ -686,6 +712,7 @@
     }
 
     async function saveTheme() {
+      if (!isAdminUser()) return;
       const select = document.getElementById("theme-select");
       const theme = normalizeTheme(select?.value);
       applyTheme(theme);
@@ -809,7 +836,7 @@
     }
 
     function handleCardClick(event, id, currentPrice) {
-      if (!hasTelegramAuth || user.id !== ADMIN_ID) return;
+      if (!isAdminUser()) return;
       if (event.target.closest("button, .card-qty, .admin-actions, img")) return;
       editPrice(id, currentPrice);
     }
@@ -818,13 +845,20 @@
       updateTabCounts();
       const div = document.getElementById("catalog");
       const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
-      const isAdmin = hasTelegramAuth && user.id === ADMIN_ID;
+      const sortMode = document.getElementById("price-sort")?.value || "default";
+      const isAdmin = isAdminUser();
 
       const filtered = allProducts.filter(p => {
         const sameWh = (p.warehouse || "Пнз") === currentWarehouse;
         const matchesQuery = !query || String(p.name || "").toLowerCase().includes(query);
         return sameWh && matchesQuery;
       });
+
+      if (sortMode === "asc") {
+        filtered.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+      } else if (sortMode === "desc") {
+        filtered.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+      }
 
       if (filtered.length === 0) {
         div.innerHTML = query
@@ -854,6 +888,7 @@
               </div>
               ${isAdmin ? `
                 <div class="admin-actions">
+                  <button class="ghost mini-btn" onclick="editName(${p.id})">Имя</button>
                   <button class="ghost mini-btn" onclick="adjustStock(${p.id}, -1)">-1 шт</button>
                   <button class="ghost mini-btn" onclick="adjustStock(${p.id}, 1)">+1 шт</button>
                   <button class="ghost mini-btn" onclick="editPrice(${p.id}, ${p.price})">Цена</button>
@@ -867,6 +902,7 @@
     }
 
     async function patchProduct(id, body) {
+      if (!isAdminUser()) return tg.showAlert("Доступно только администратору");
       try {
         const res = await fetch(`${API_URL}/products/${id}`, {
           method: "PATCH",
@@ -881,6 +917,18 @@
       } catch (err) {
         tg.showAlert("Ошибка сети: " + err.message);
       }
+    }
+
+    async function editName(id) {
+      if (!isAdminUser()) return;
+      const prod = allProducts.find(p => Number(p.id) === Number(id));
+      if (!prod) return;
+      const input = prompt("Новое название товара:", String(prod.name || ""));
+      if (input === null) return;
+      const nextName = input.trim();
+      if (!nextName) return tg.showAlert("Название не может быть пустым");
+      await patchProduct(id, { name: nextName });
+      tg.showAlert("Название обновлено");
     }
 
     async function adjustStock(id, delta) {
@@ -1075,6 +1123,7 @@
     }
 
     async function addProduct() {
+      if (!isAdminUser()) return;
       const name = document.getElementById("p-name").value.trim();
       const price = Number(document.getElementById("p-price").value);
       const stock = Math.max(0, Number(document.getElementById("p-stock").value || 0));
@@ -1106,6 +1155,7 @@
     }
 
     async function delProduct(id) {
+      if (!isAdminUser()) return;
       try {
         const res = await fetch(`${API_URL}/products/delete`, {
           method: "POST",

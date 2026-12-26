@@ -44,6 +44,7 @@ class ProductIn(BaseModel):
 
 
 class ProductPatchIn(BaseModel):
+    name: str | None = None
     price: int | None = None
     stock: int | None = None
     admin_id: int | None = None
@@ -225,6 +226,11 @@ def create_product(item: ProductIn, _: dict[str, Any] = Depends(require_admin)):
 @app.patch("/products/{prod_id}")
 def patch_product(prod_id: int, item: ProductPatchIn, _: dict[str, Any] = Depends(require_admin)):
     update_data: dict[str, Any] = {}
+    if item.name is not None:
+        cleaned_name = item.name.strip()
+        if not cleaned_name:
+            raise HTTPException(status_code=400, detail="Name cannot be empty")
+        update_data["name"] = cleaned_name
     if item.price is not None:
         update_data["price"] = max(0, int(item.price))
     if item.stock is not None:

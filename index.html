@@ -82,32 +82,35 @@
 
     .app-layer { position: relative; z-index: 2; }
 
-    /* Гирлянда строго по единой кривой провода (без жёлтой засветки) */
     .lights-header {
       position: relative;
-      margin: -12px -14px 10px;
-      height: 86px;
+      margin: -12px -14px 8px;
+      height: 98px;
       overflow: visible;
-      background: linear-gradient(180deg, rgba(8, 19, 14, 0.85) 0%, rgba(17, 38, 30, 0) 100%);
+      background: linear-gradient(180deg, rgba(6, 15, 11, 0.92) 0%, rgba(17, 38, 30, 0) 100%);
     }
+
     .garland-svg {
       width: 100%;
       height: 100%;
       display: block;
       overflow: visible;
     }
-    .bulb-glow {
-      animation: twinkle 1.9s ease-in-out infinite alternate;
+
+    .bulb-pulse {
+      animation: garlandPulse 2.1s ease-in-out infinite alternate;
       transform-box: fill-box;
       transform-origin: center;
     }
-    .bulb-glow.d1 { animation-delay: 0.1s; }
-    .bulb-glow.d2 { animation-delay: 0.45s; }
-    .bulb-glow.d3 { animation-delay: 0.8s; }
-    .bulb-glow.d4 { animation-delay: 1.15s; }
-    .bulb-glow.d5 { animation-delay: 1.5s; }
-    @keyframes twinkle {
-      0% { opacity: 0.55; }
+    .bulb-pulse.b1 { animation-delay: 0.0s; }
+    .bulb-pulse.b2 { animation-delay: 0.35s; }
+    .bulb-pulse.b3 { animation-delay: 0.7s; }
+    .bulb-pulse.b4 { animation-delay: 1.05s; }
+    .bulb-pulse.b5 { animation-delay: 1.4s; }
+    .bulb-pulse.b6 { animation-delay: 1.75s; }
+
+    @keyframes garlandPulse {
+      0% { opacity: 0.68; }
       100% { opacity: 1; }
     }
 
@@ -336,86 +339,115 @@
 
   <div class="app-layer">
     <div class="lights-header" aria-hidden="true">
-      <svg class="garland-svg" viewBox="0 0 400 86" preserveAspectRatio="none">
+      <svg class="garland-svg" viewBox="0 0 400 98" preserveAspectRatio="none">
         <defs>
-          <radialGradient id="glowRed" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#ff5b5b" stop-opacity="0.7" />
-            <stop offset="100%" stop-color="#ff5b5b" stop-opacity="0" />
+          <!-- Градиенты свечения -->
+          <radialGradient id="gRed" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ff6b6b" stop-opacity="0.72" />
+            <stop offset="100%" stop-color="#ff6b6b" stop-opacity="0" />
           </radialGradient>
-          <radialGradient id="glowGold" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#ffe28a" stop-opacity="0.7" />
-            <stop offset="100%" stop-color="#ffe28a" stop-opacity="0" />
+          <radialGradient id="gGold" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffe599" stop-opacity="0.75" />
+            <stop offset="100%" stop-color="#ffe599" stop-opacity="0" />
           </radialGradient>
-          <radialGradient id="glowMint" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#78f0be" stop-opacity="0.65" />
-            <stop offset="100%" stop-color="#78f0be" stop-opacity="0" />
+          <radialGradient id="gMint" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#7ef2c2" stop-opacity="0.68" />
+            <stop offset="100%" stop-color="#7ef2c2" stop-opacity="0" />
           </radialGradient>
-          <radialGradient id="glowIce" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#9be8ff" stop-opacity="0.65" />
-            <stop offset="100%" stop-color="#9be8ff" stop-opacity="0" />
+          <radialGradient id="gIce" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#9ee8ff" stop-opacity="0.68" />
+            <stop offset="100%" stop-color="#9ee8ff" stop-opacity="0" />
           </radialGradient>
-          <radialGradient id="ballRed" cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stop-color="#ff9b9b" />
-            <stop offset="100%" stop-color="#9e1f1f" />
+
+          <!-- Объём шаров -->
+          <radialGradient id="ornRed" cx="35%" cy="28%" r="68%">
+            <stop offset="0%" stop-color="#ff9a9a" />
+            <stop offset="55%" stop-color="#b63232" />
+            <stop offset="100%" stop-color="#5c1212" />
           </radialGradient>
-          <radialGradient id="ballGold" cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stop-color="#fff0b8" />
-            <stop offset="100%" stop-color="#b88728" />
+          <radialGradient id="ornGold" cx="35%" cy="28%" r="68%">
+            <stop offset="0%" stop-color="#fff2c2" />
+            <stop offset="55%" stop-color="#cfa044" />
+            <stop offset="100%" stop-color="#6e4b12" />
           </radialGradient>
-          <radialGradient id="ballMint" cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stop-color="#9df7cf" />
-            <stop offset="100%" stop-color="#1c6b4c" />
+          <radialGradient id="ornMint" cx="35%" cy="28%" r="68%">
+            <stop offset="0%" stop-color="#a8f7d6" />
+            <stop offset="55%" stop-color="#2c7a5c" />
+            <stop offset="100%" stop-color="#103829" />
           </radialGradient>
+
+          <!-- Колбы лампочек -->
+          <linearGradient id="bulbRed" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ff8c8c" />
+            <stop offset="100%" stop-color="#b82424" />
+          </linearGradient>
+          <linearGradient id="bulbGold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff0b3" />
+            <stop offset="100%" stop-color="#c48a28" />
+          </linearGradient>
+          <linearGradient id="bulbMint" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#b4fae0" />
+            <stop offset="100%" stop-color="#22825e" />
+          </linearGradient>
+          <linearGradient id="bulbIce" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#c9f3ff" />
+            <stop offset="100%" stop-color="#358ab8" />
+          </linearGradient>
         </defs>
 
-        <!-- Провод по всей ширине -->
-        <path id="garland-wire" d="M-12 10 Q100 44 200 16 T412 14" fill="none" stroke="#08120e" stroke-width="6" stroke-linecap="round" />
-        <path d="M-12 10 Q100 44 200 16 T412 14" fill="none" stroke="#8e7342" stroke-width="3" stroke-linecap="round" />
-        <path d="M-12 8.8 Q100 42.8 200 14.8 T412 12.8" fill="none" stroke="#e5c785" stroke-width="1" stroke-linecap="round" opacity="0.8" />
+        <!-- Витой провод по всей ширине -->
+        <path d="M-16 8 Q98 44 200 16 T416 12" fill="none" stroke="#07120d" stroke-width="5.5" stroke-linecap="round" />
+        <path d="M-16 8 Q98 44 200 16 T416 12" fill="none" stroke="#a6874e" stroke-width="2.6" stroke-linecap="round" />
+        <path d="M-16 8 Q98 44 200 16 T416 12" fill="none" stroke="#f0d596" stroke-width="1.2" stroke-dasharray="5 6" stroke-linecap="round" opacity="0.85" />
 
-        <!-- Подвесы шаров (строго от провода вниз) -->
-        <line x1="72" y1="30" x2="72" y2="54" stroke="#d8b56a" stroke-width="1.6" />
-        <rect x="69" y="51" width="6" height="5" rx="1.5" fill="#d8b56a" />
-        <circle cx="72" cy="65" r="10" fill="url(#ballRed)" stroke="rgba(255,240,195,0.75)" stroke-width="1" />
+        <!-- Подвесы шаров (от кривой провода вниз) -->
+        <line x1="72" y1="30" x2="72" y2="55" stroke="#dfb96d" stroke-width="1.5" />
+        <rect x="68.5" y="53" width="7" height="5" rx="1.4" fill="#d5b268" stroke="#6c511d" stroke-width="0.7" />
+        <circle cx="72" cy="69" r="11.5" fill="url(#ornRed)" stroke="rgba(240,213,150,0.72)" stroke-width="1" />
 
-        <line x1="200" y1="16" x2="200" y2="56" stroke="#d8b56a" stroke-width="1.8" />
-        <rect x="196.5" y="53" width="7" height="5" rx="1.5" fill="#d8b56a" />
-        <circle cx="200" cy="69" r="12" fill="url(#ballGold)" stroke="rgba(255,240,195,0.8)" stroke-width="1" />
+        <line x1="200" y1="16" x2="200" y2="57" stroke="#dfb96d" stroke-width="1.7" />
+        <rect x="196" y="55" width="8" height="5.5" rx="1.4" fill="#d5b268" stroke="#6c511d" stroke-width="0.7" />
+        <circle cx="200" cy="75" r="15" fill="url(#ornGold)" stroke="rgba(240,213,150,0.8)" stroke-width="1.1" />
 
-        <line x1="328" y1="22" x2="328" y2="54" stroke="#d8b56a" stroke-width="1.6" />
-        <rect x="325" y="51" width="6" height="5" rx="1.5" fill="#d8b56a" />
-        <circle cx="328" cy="65" r="10" fill="url(#ballMint)" stroke="rgba(255,240,195,0.75)" stroke-width="1" />
+        <line x1="328" y1="21" x2="328" y2="55" stroke="#dfb96d" stroke-width="1.5" />
+        <rect x="324.5" y="53" width="7" height="5" rx="1.4" fill="#d5b268" stroke="#6c511d" stroke-width="0.7" />
+        <circle cx="328" cy="69" r="11.5" fill="url(#ornMint)" stroke="rgba(240,213,150,0.72)" stroke-width="1" />
 
-        <!-- Фонарики / лампочки, посаженные точно на кривую -->
-        <g class="bulb-glow d1">
-          <circle cx="24" cy="28" r="13" fill="url(#glowRed)" />
-          <rect x="20.5" y="16" width="7" height="5" rx="1.5" fill="#c7a45b" />
-          <ellipse cx="24" cy="28" rx="4.8" ry="7.2" fill="#ff5b5b" />
+        <!-- Фонарики строго на проводе -->
+        <g class="bulb-pulse b1">
+          <circle cx="22" cy="27" r="15" fill="url(#gRed)" />
+          <rect x="18.5" y="15" width="7" height="5" rx="1.2" fill="#b8944c" />
+          <path d="M17.5 24 C17.5 19.5, 26.5 19.5, 26.5 24 C26.5 31, 24 35, 22 35 C20 35, 17.5 31, 17.5 24 Z" fill="url(#bulbRed)" />
         </g>
-        <g class="bulb-glow d2">
-          <circle cx="106" cy="36" r="13" fill="url(#glowGold)" />
-          <rect x="102.5" y="24" width="7" height="5" rx="1.5" fill="#c7a45b" />
-          <ellipse cx="106" cy="36" rx="4.8" ry="7.2" fill="#ffe28a" />
+
+        <g class="bulb-pulse b2">
+          <circle cx="106" cy="36" r="15" fill="url(#gGold)" />
+          <rect x="102.5" y="25" width="7" height="5" rx="1.2" fill="#b8944c" />
+          <path d="M101.5 34 C101.5 29.5, 110.5 29.5, 110.5 34 C110.5 41, 108 45, 106 45 C104 45, 101.5 41, 101.5 34 Z" fill="url(#bulbGold)" />
         </g>
-        <g class="bulb-glow d3">
-          <circle cx="154" cy="29" r="13" fill="url(#glowMint)" />
-          <rect x="150.5" y="17" width="7" height="5" rx="1.5" fill="#c7a45b" />
-          <ellipse cx="154" cy="29" rx="4.8" ry="7.2" fill="#78f0be" />
+
+        <g class="bulb-pulse b3">
+          <circle cx="152" cy="29" r="15" fill="url(#gMint)" />
+          <rect x="148.5" y="18" width="7" height="5" rx="1.2" fill="#b8944c" />
+          <path d="M147.5 27 C147.5 22.5, 156.5 22.5, 156.5 27 C156.5 34, 154 38, 152 38 C150 38, 147.5 34, 147.5 27 Z" fill="url(#bulbMint)" />
         </g>
-        <g class="bulb-glow d4">
-          <circle cx="246" cy="24" r="13" fill="url(#glowIce)" />
-          <rect x="242.5" y="12" width="7" height="5" rx="1.5" fill="#c7a45b" />
-          <ellipse cx="246" cy="24" rx="4.8" ry="7.2" fill="#9be8ff" />
+
+        <g class="bulb-pulse b4">
+          <circle cx="246" cy="23" r="15" fill="url(#gIce)" />
+          <rect x="242.5" y="12" width="7" height="5" rx="1.2" fill="#b8944c" />
+          <path d="M241.5 21 C241.5 16.5, 250.5 16.5, 250.5 21 C250.5 28, 248 32, 246 32 C244 32, 241.5 28, 241.5 21 Z" fill="url(#bulbIce)" />
         </g>
-        <g class="bulb-glow d5">
-          <circle cx="292" cy="28" r="13" fill="url(#glowRed)" />
-          <rect x="288.5" y="16" width="7" height="5" rx="1.5" fill="#c7a45b" />
-          <ellipse cx="292" cy="28" rx="4.8" ry="7.2" fill="#ff5b5b" />
+
+        <g class="bulb-pulse b5">
+          <circle cx="290" cy="28" r="15" fill="url(#gRed)" />
+          <rect x="286.5" y="17" width="7" height="5" rx="1.2" fill="#b8944c" />
+          <path d="M285.5 26 C285.5 21.5, 294.5 21.5, 294.5 26 C294.5 33, 292 37, 290 37 C288 37, 285.5 33, 285.5 26 Z" fill="url(#bulbRed)" />
         </g>
-        <g class="bulb-glow d2">
-          <circle cx="372" cy="15" r="13" fill="url(#glowGold)" />
-          <rect x="368.5" y="4" width="7" height="5" rx="1.5" fill="#c7a45b" />
-          <ellipse cx="372" cy="16" rx="4.8" ry="7.2" fill="#ffe28a" />
+
+        <g class="bulb-pulse b6">
+          <circle cx="374" cy="21" r="15" fill="url(#gGold)" />
+          <rect x="370.5" y="10" width="7" height="5" rx="1.2" fill="#b8944c" />
+          <path d="M369.5 19 C369.5 14.5, 378.5 14.5, 378.5 19 C378.5 26, 376 30, 374 30 C372 30, 369.5 26, 369.5 19 Z" fill="url(#bulbGold)" />
         </g>
       </svg>
     </div>

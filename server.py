@@ -32,6 +32,7 @@ ADMIN_CHAT_ID = os.getenv("ADMIN_CHAT_ID", "").strip() or str(ADMIN_ID)
 
 CURRENT_THEME = "winter"
 ALLOWED_THEMES = ("winter", "base", "promo")
+ALLOWED_WAREHOUSES = ("Пнз", "Срдб")
 
 
 class ProductIn(BaseModel):
@@ -47,6 +48,7 @@ class ProductPatchIn(BaseModel):
     name: str | None = None
     price: int | None = None
     stock: int | None = None
+    warehouse: str | None = None
     admin_id: int | None = None
 
 
@@ -208,7 +210,7 @@ def get_products(_: dict[str, Any] = Depends(get_tg_user)):
 
 @app.post("/products")
 def create_product(item: ProductIn, _: dict[str, Any] = Depends(require_admin)):
-    warehouse = item.warehouse if item.warehouse in ("Пнз", "Срдб") else "Пнз"
+    warehouse = item.warehouse if item.warehouse in ALLOWED_WAREHOUSES else "Пнз"
     stock_val = max(0, int(item.stock))
     new_id = int(time.time() * 1000)
     row = {
@@ -235,6 +237,10 @@ def patch_product(prod_id: int, item: ProductPatchIn, _: dict[str, Any] = Depend
         update_data["price"] = max(0, int(item.price))
     if item.stock is not None:
         update_data["stock"] = max(0, int(item.stock))
+    if item.warehouse is not None:
+        if item.warehouse not in ALLOWED_WAREHOUSES:
+            raise HTTPException(status_code=400, detail="Invalid warehouse")
+        update_data["warehouse"] = item.warehouse
 
     if not update_data:
         raise HTTPException(status_code=400, detail="Nothing to update")

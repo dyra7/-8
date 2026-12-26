@@ -85,36 +85,39 @@
     .lights-header {
       position: relative;
       margin: -12px -14px 12px;
-      height: 76px;
+      height: 82px;
       overflow: hidden;
-      background: linear-gradient(180deg, rgba(7, 17, 12, 0.95) 0%, rgba(17, 38, 30, 0) 100%);
+      background: linear-gradient(180deg, rgba(7, 17, 12, 0.96) 0%, rgba(17, 38, 30, 0) 100%);
     }
     .wire-svg {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
+      z-index: 1;
     }
     .bulbs-row {
       position: relative;
+      z-index: 2;
       height: 100%;
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      padding: 12px 10px 0;
+      padding: 0 8px;
       box-sizing: border-box;
     }
     .bulb-wrap {
       display: flex;
       flex-direction: column;
       align-items: center;
-      transform: translateY(var(--y, 0px));
+      transform: translateY(var(--y, 12px));
     }
     .bulb-cap {
-      width: 7px;
-      height: 5px;
+      width: 8px;
+      height: 6px;
       border-radius: 2px 2px 0 0;
-      background: #c7a45b;
+      background: linear-gradient(180deg, #f3d896, #9c7934);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
     }
     .bulb-glass {
       width: 11px;
@@ -134,14 +137,24 @@
     }
     .ornament {
       position: absolute;
-      top: 34px;
+      z-index: 2;
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      border: 1px solid rgba(255, 240, 195, 0.7);
-      box-shadow: inset -3px -4px 6px rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 240, 195, 0.75);
+      box-shadow: inset -3px -4px 6px rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.4);
     }
     .ornament::before {
+      content: "";
+      position: absolute;
+      top: -22px;
+      left: 8px;
+      width: 1.8px;
+      height: 18px;
+      background: linear-gradient(180deg, #d8b56a, #f3dc9e);
+      opacity: 0.92;
+    }
+    .ornament::after {
       content: "";
       position: absolute;
       top: -5px;
@@ -151,9 +164,10 @@
       background: #d8b56a;
       border-radius: 2px;
     }
-    .ornament.o1 { left: 18%; background: radial-gradient(circle at 35% 30%, #ff9b9b, #9e1f1f); }
-    .ornament.o2 { left: 50%; transform: translateX(-50%); width: 22px; height: 22px; top: 40px; background: radial-gradient(circle at 35% 30%, #fff0b8, #b88728); }
-    .ornament.o3 { right: 18%; background: radial-gradient(circle at 35% 30%, #9df7cf, #1c6b4c); }
+    .ornament.o1 { left: 18%; top: 43px; background: radial-gradient(circle at 35% 30%, #ff9b9b, #9e1f1f); }
+    .ornament.o2 { left: 50%; transform: translateX(-50%); width: 22px; height: 22px; top: 48px; background: radial-gradient(circle at 35% 30%, #fff0b8, #b88728); }
+    .ornament.o2::before { top: -27px; left: 10px; height: 23px; }
+    .ornament.o3 { right: 18%; top: 43px; background: radial-gradient(circle at 35% 30%, #9df7cf, #1c6b4c); }
 
     .header-row {
       display: flex;
@@ -380,23 +394,25 @@
 
   <div class="app-layer">
     <div class="lights-header" aria-hidden="true">
-      <svg class="wire-svg" viewBox="0 0 400 76" preserveAspectRatio="none">
-        <path d="M-10 8 Q100 44 200 14 T410 12" fill="none" stroke="#3a2f1d" stroke-width="2.5" />
+      <svg class="wire-svg" viewBox="0 0 400 82" preserveAspectRatio="none">
+        <path d="M-12 10 Q100 44 200 16 T412 14" fill="none" stroke="#08120e" stroke-width="6.5" stroke-linecap="round" />
+        <path d="M-12 10 Q100 44 200 16 T412 14" fill="none" stroke="#8e7342" stroke-width="3.2" stroke-linecap="round" />
+        <path d="M-12 8.5 Q100 42.5 200 14.5 T412 12.5" fill="none" stroke="#e5c785" stroke-width="1.1" stroke-linecap="round" opacity="0.85" />
       </svg>
       <span class="ornament o1"></span>
       <span class="ornament o2"></span>
       <span class="ornament o3"></span>
       <div class="bulbs-row">
-        <div class="bulb-wrap" style="--y:0px;--d:0.1s"><span class="bulb-cap"></span><span class="bulb-glass red"></span></div>
-        <div class="bulb-wrap" style="--y:9px;--d:0.4s"><span class="bulb-cap"></span><span class="bulb-glass gold"></span></div>
-        <div class="bulb-wrap" style="--y:15px;--d:0.8s"><span class="bulb-cap"></span><span class="bulb-glass mint"></span></div>
-        <div class="bulb-wrap" style="--y:11px;--d:1.1s"><span class="bulb-cap"></span><span class="bulb-glass ice"></span></div>
-        <div class="bulb-wrap" style="--y:4px;--d:0.3s"><span class="bulb-cap"></span><span class="bulb-glass red"></span></div>
-        <div class="bulb-wrap" style="--y:10px;--d:0.9s"><span class="bulb-cap"></span><span class="bulb-glass gold"></span></div>
-        <div class="bulb-wrap" style="--y:16px;--d:0.6s"><span class="bulb-cap"></span><span class="bulb-glass mint"></span></div>
-        <div class="bulb-wrap" style="--y:8px;--d:1.4s"><span class="bulb-cap"></span><span class="bulb-glass red"></span></div>
-        <div class="bulb-wrap" style="--y:2px;--d:0.2s"><span class="bulb-cap"></span><span class="bulb-glass ice"></span></div>
-        <div class="bulb-wrap" style="--y:7px;--d:1.0s"><span class="bulb-cap"></span><span class="bulb-glass gold"></span></div>
+        <div class="bulb-wrap" style="--y:9px;--d:0.1s"><span class="bulb-cap"></span><span class="bulb-glass red"></span></div>
+        <div class="bulb-wrap" style="--y:19px;--d:0.4s"><span class="bulb-cap"></span><span class="bulb-glass gold"></span></div>
+        <div class="bulb-wrap" style="--y:26px;--d:0.8s"><span class="bulb-cap"></span><span class="bulb-glass mint"></span></div>
+        <div class="bulb-wrap" style="--y:22px;--d:1.1s"><span class="bulb-cap"></span><span class="bulb-glass ice"></span></div>
+        <div class="bulb-wrap" style="--y:15px;--d:0.3s"><span class="bulb-cap"></span><span class="bulb-glass red"></span></div>
+        <div class="bulb-wrap" style="--y:21px;--d:0.9s"><span class="bulb-cap"></span><span class="bulb-glass gold"></span></div>
+        <div class="bulb-wrap" style="--y:27px;--d:0.6s"><span class="bulb-cap"></span><span class="bulb-glass mint"></span></div>
+        <div class="bulb-wrap" style="--y:19px;--d:1.4s"><span class="bulb-cap"></span><span class="bulb-glass red"></span></div>
+        <div class="bulb-wrap" style="--y:13px;--d:0.2s"><span class="bulb-cap"></span><span class="bulb-glass ice"></span></div>
+        <div class="bulb-wrap" style="--y:17px;--d:1.0s"><span class="bulb-cap"></span><span class="bulb-glass gold"></span></div>
       </div>
     </div>
 
@@ -767,13 +783,15 @@
       for (const item of cart) {
         const prod = byId.get(Number(item.id));
         if (!prod) continue;
+        const prodWh = prod.warehouse || "Пнз";
+        if (item.warehouse && item.warehouse !== prodWh) continue;
         const stock = Number(prod.stock ?? 0);
         if (stock <= 0) continue;
         nextCart.push({
           ...item,
           name: prod.name,
           price: Number(prod.price),
-          warehouse: prod.warehouse || item.warehouse || "Пнз",
+          warehouse: prodWh,
           maxStock: stock,
           qty: Math.min(item.qty, stock)
         });
@@ -869,6 +887,7 @@
 
       div.innerHTML = filtered.map(p => {
         const wh = p.warehouse || "Пнз";
+        const nextWh = wh === "Пнз" ? "Срдб" : "Пнз";
         const stock = Number(p.stock ?? 0);
         const newBadge = isNewProduct(p) ? `<span class="badge new">★ Новинка</span>` : "";
         const safeImg = escapeAttr(p.image);
@@ -888,6 +907,7 @@
               </div>
               ${isAdmin ? `
                 <div class="admin-actions">
+                  <button class="ghost mini-btn" onclick="moveProductWarehouse(${p.id}, '${nextWh}')">→ ${nextWh}</button>
                   <button class="ghost mini-btn" onclick="editName(${p.id})">Имя</button>
                   <button class="ghost mini-btn" onclick="adjustStock(${p.id}, -1)">-1 шт</button>
                   <button class="ghost mini-btn" onclick="adjustStock(${p.id}, 1)">+1 шт</button>
@@ -914,8 +934,21 @@
           return tg.showAlert("Ошибка обновления: " + (data.detail || res.status));
         }
         await loadCatalog();
+        return true;
       } catch (err) {
         tg.showAlert("Ошибка сети: " + err.message);
+        return false;
+      }
+    }
+
+    async function moveProductWarehouse(id, nextWh) {
+      if (!isAdminUser()) return;
+      const ok = await patchProduct(id, { warehouse: nextWh });
+      if (ok) {
+        cart = cart.filter(item => Number(item.id) !== Number(id));
+        saveCartToStorage();
+        renderCartBar();
+        tg.showAlert(`Товар перенесён на склад «${nextWh}»`);
       }
     }
 
@@ -927,8 +960,8 @@
       if (input === null) return;
       const nextName = input.trim();
       if (!nextName) return tg.showAlert("Название не может быть пустым");
-      await patchProduct(id, { name: nextName });
-      tg.showAlert("Название обновлено");
+      const ok = await patchProduct(id, { name: nextName });
+      if (ok) tg.showAlert("Название обновлено");
     }
 
     async function adjustStock(id, delta) {

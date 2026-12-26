@@ -85,7 +85,7 @@
     .lights-header {
       position: relative;
       margin: -12px -14px 8px;
-      height: 98px;
+      height: 102px;
       overflow: visible;
       background: linear-gradient(180deg, rgba(6, 15, 11, 0.92) 0%, rgba(17, 38, 30, 0) 100%);
     }
@@ -99,18 +99,9 @@
 
     .bulb-pulse {
       animation: garlandPulse 2.1s ease-in-out infinite alternate;
-      transform-box: fill-box;
-      transform-origin: center;
     }
-    .bulb-pulse.b1 { animation-delay: 0.0s; }
-    .bulb-pulse.b2 { animation-delay: 0.35s; }
-    .bulb-pulse.b3 { animation-delay: 0.7s; }
-    .bulb-pulse.b4 { animation-delay: 1.05s; }
-    .bulb-pulse.b5 { animation-delay: 1.4s; }
-    .bulb-pulse.b6 { animation-delay: 1.75s; }
-
     @keyframes garlandPulse {
-      0% { opacity: 0.68; }
+      0% { opacity: 0.72; }
       100% { opacity: 1; }
     }
 
@@ -339,9 +330,8 @@
 
   <div class="app-layer">
     <div class="lights-header" aria-hidden="true">
-      <svg class="garland-svg" viewBox="0 0 400 98" preserveAspectRatio="none">
+      <svg class="garland-svg" id="garland-svg" viewBox="0 0 400 102">
         <defs>
-          <!-- Градиенты свечения -->
           <radialGradient id="gRed" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stop-color="#ff6b6b" stop-opacity="0.72" />
             <stop offset="100%" stop-color="#ff6b6b" stop-opacity="0" />
@@ -359,7 +349,6 @@
             <stop offset="100%" stop-color="#9ee8ff" stop-opacity="0" />
           </radialGradient>
 
-          <!-- Объём шаров -->
           <radialGradient id="ornRed" cx="35%" cy="28%" r="68%">
             <stop offset="0%" stop-color="#ff9a9a" />
             <stop offset="55%" stop-color="#b63232" />
@@ -376,7 +365,6 @@
             <stop offset="100%" stop-color="#103829" />
           </radialGradient>
 
-          <!-- Колбы лампочек -->
           <linearGradient id="bulbRed" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#ff8c8c" />
             <stop offset="100%" stop-color="#b82424" />
@@ -395,60 +383,10 @@
           </linearGradient>
         </defs>
 
-        <!-- Витой провод по всей ширине -->
-        <path d="M-16 8 Q98 44 200 16 T416 12" fill="none" stroke="#07120d" stroke-width="5.5" stroke-linecap="round" />
-        <path d="M-16 8 Q98 44 200 16 T416 12" fill="none" stroke="#a6874e" stroke-width="2.6" stroke-linecap="round" />
-        <path d="M-16 8 Q98 44 200 16 T416 12" fill="none" stroke="#f0d596" stroke-width="1.2" stroke-dasharray="5 6" stroke-linecap="round" opacity="0.85" />
-
-        <!-- Подвесы шаров (от кривой провода вниз) -->
-        <line x1="72" y1="30" x2="72" y2="55" stroke="#dfb96d" stroke-width="1.5" />
-        <rect x="68.5" y="53" width="7" height="5" rx="1.4" fill="#d5b268" stroke="#6c511d" stroke-width="0.7" />
-        <circle cx="72" cy="69" r="11.5" fill="url(#ornRed)" stroke="rgba(240,213,150,0.72)" stroke-width="1" />
-
-        <line x1="200" y1="16" x2="200" y2="57" stroke="#dfb96d" stroke-width="1.7" />
-        <rect x="196" y="55" width="8" height="5.5" rx="1.4" fill="#d5b268" stroke="#6c511d" stroke-width="0.7" />
-        <circle cx="200" cy="75" r="15" fill="url(#ornGold)" stroke="rgba(240,213,150,0.8)" stroke-width="1.1" />
-
-        <line x1="328" y1="21" x2="328" y2="55" stroke="#dfb96d" stroke-width="1.5" />
-        <rect x="324.5" y="53" width="7" height="5" rx="1.4" fill="#d5b268" stroke="#6c511d" stroke-width="0.7" />
-        <circle cx="328" cy="69" r="11.5" fill="url(#ornMint)" stroke="rgba(240,213,150,0.72)" stroke-width="1" />
-
-        <!-- Фонарики строго на проводе -->
-        <g class="bulb-pulse b1">
-          <circle cx="22" cy="27" r="15" fill="url(#gRed)" />
-          <rect x="18.5" y="15" width="7" height="5" rx="1.2" fill="#b8944c" />
-          <path d="M17.5 24 C17.5 19.5, 26.5 19.5, 26.5 24 C26.5 31, 24 35, 22 35 C20 35, 17.5 31, 17.5 24 Z" fill="url(#bulbRed)" />
-        </g>
-
-        <g class="bulb-pulse b2">
-          <circle cx="106" cy="36" r="15" fill="url(#gGold)" />
-          <rect x="102.5" y="25" width="7" height="5" rx="1.2" fill="#b8944c" />
-          <path d="M101.5 34 C101.5 29.5, 110.5 29.5, 110.5 34 C110.5 41, 108 45, 106 45 C104 45, 101.5 41, 101.5 34 Z" fill="url(#bulbGold)" />
-        </g>
-
-        <g class="bulb-pulse b3">
-          <circle cx="152" cy="29" r="15" fill="url(#gMint)" />
-          <rect x="148.5" y="18" width="7" height="5" rx="1.2" fill="#b8944c" />
-          <path d="M147.5 27 C147.5 22.5, 156.5 22.5, 156.5 27 C156.5 34, 154 38, 152 38 C150 38, 147.5 34, 147.5 27 Z" fill="url(#bulbMint)" />
-        </g>
-
-        <g class="bulb-pulse b4">
-          <circle cx="246" cy="23" r="15" fill="url(#gIce)" />
-          <rect x="242.5" y="12" width="7" height="5" rx="1.2" fill="#b8944c" />
-          <path d="M241.5 21 C241.5 16.5, 250.5 16.5, 250.5 21 C250.5 28, 248 32, 246 32 C244 32, 241.5 28, 241.5 21 Z" fill="url(#bulbIce)" />
-        </g>
-
-        <g class="bulb-pulse b5">
-          <circle cx="290" cy="28" r="15" fill="url(#gRed)" />
-          <rect x="286.5" y="17" width="7" height="5" rx="1.2" fill="#b8944c" />
-          <path d="M285.5 26 C285.5 21.5, 294.5 21.5, 294.5 26 C294.5 33, 292 37, 290 37 C288 37, 285.5 33, 285.5 26 Z" fill="url(#bulbRed)" />
-        </g>
-
-        <g class="bulb-pulse b6">
-          <circle cx="374" cy="21" r="15" fill="url(#gGold)" />
-          <rect x="370.5" y="10" width="7" height="5" rx="1.2" fill="#b8944c" />
-          <path d="M369.5 19 C369.5 14.5, 378.5 14.5, 378.5 19 C378.5 26, 376 30, 374 30 C372 30, 369.5 26, 369.5 19 Z" fill="url(#bulbGold)" />
-        </g>
+        <path id="garland-wire-shadow" d="M-20 10 Q100 44 200 16 T420 12" fill="none" stroke="#07120d" stroke-width="5.5" stroke-linecap="round" />
+        <path id="garland-wire" d="M-20 10 Q100 44 200 16 T420 12" fill="none" stroke="#a6874e" stroke-width="2.6" stroke-linecap="round" />
+        <path id="garland-wire-dash" d="M-20 10 Q100 44 200 16 T420 12" fill="none" stroke="#f0d596" stroke-width="1.2" stroke-dasharray="5 6" stroke-linecap="round" opacity="0.85" />
+        <g id="garland-attachments"></g>
       </svg>
     </div>
 
@@ -568,6 +506,76 @@
     let currentWarehouse = "Пнз";
     let allProducts = [];
     let cart = loadCartFromStorage();
+
+    function buildGarlandOnWire() {
+      const svg = document.getElementById("garland-svg");
+      const wire = document.getElementById("garland-wire");
+      const layer = document.getElementById("garland-attachments");
+      if (!svg || !wire || !layer) return;
+
+      const width = Math.max(320, Math.round(svg.clientWidth || window.innerWidth || 400));
+      const height = 102;
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+      const d = `M-24 10 Q${width * 0.25} 44 ${width * 0.5} 16 T${width + 24} 12`;
+      for (const id of ["garland-wire-shadow", "garland-wire", "garland-wire-dash"]) {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute("d", d);
+      }
+
+      const totalLen = wire.getTotalLength();
+      const ns = "http://www.w3.org/2000/svg";
+      const createEl = (tag, attrs) => {
+        const node = document.createElementNS(ns, tag);
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+        return node;
+      };
+
+      layer.innerHTML = "";
+
+      const bulbs = [
+        { t: 0.08, fill: "url(#bulbRed)", glow: "url(#gRed)", delay: "0s" },
+        { t: 0.27, fill: "url(#bulbGold)", glow: "url(#gGold)", delay: "0.35s" },
+        { t: 0.39, fill: "url(#bulbMint)", glow: "url(#gMint)", delay: "0.7s" },
+        { t: 0.62, fill: "url(#bulbIce)", glow: "url(#gIce)", delay: "1.05s" },
+        { t: 0.74, fill: "url(#bulbRed)", glow: "url(#gRed)", delay: "1.4s" },
+        { t: 0.92, fill: "url(#bulbGold)", glow: "url(#gGold)", delay: "1.75s" }
+      ];
+
+      bulbs.forEach((b) => {
+        const pt = wire.getPointAtLength(totalLen * b.t);
+        const g = createEl("g", { class: "bulb-pulse", style: `animation-delay:${b.delay}` });
+        g.appendChild(createEl("circle", { cx: pt.x, cy: pt.y + 11, r: 15, fill: b.glow }));
+        g.appendChild(createEl("rect", { x: pt.x - 3.5, y: pt.y - 2, width: 7, height: 6, rx: 1.4, fill: "#b8944c" }));
+        const bulbPath = `M${pt.x - 4.8} ${pt.y + 6} C${pt.x - 4.8} ${pt.y + 2}, ${pt.x + 4.8} ${pt.y + 2}, ${pt.x + 4.8} ${pt.y + 6} C${pt.x + 4.8} ${pt.y + 14}, ${pt.x + 2.2} ${pt.y + 18}, ${pt.x} ${pt.y + 18} C${pt.x - 2.2} ${pt.y + 18}, ${pt.x - 4.8} ${pt.y + 14}, ${pt.x - 4.8} ${pt.y + 6} Z`;
+        g.appendChild(createEl("path", { d: bulbPath, fill: b.fill }));
+        layer.appendChild(g);
+      });
+
+      const ornaments = [
+        { t: 0.19, drop: 26, r: 11.5, fill: "url(#ornRed)" },
+        { t: 0.50, drop: 40, r: 15, fill: "url(#ornGold)" },
+        { t: 0.82, drop: 28, r: 11.5, fill: "url(#ornMint)" }
+      ];
+
+      ornaments.forEach((o) => {
+        const pt = wire.getPointAtLength(totalLen * o.t);
+        const capY = pt.y + o.drop;
+        const cy = capY + o.r + 2;
+        layer.appendChild(createEl("line", {
+          x1: pt.x, y1: pt.y, x2: pt.x, y2: capY,
+          stroke: "#dfb96d", "stroke-width": 1.6
+        }));
+        layer.appendChild(createEl("rect", {
+          x: pt.x - 3.6, y: capY - 2, width: 7.2, height: 5.5, rx: 1.4,
+          fill: "#d5b268", stroke: "#6c511d", "stroke-width": 0.7
+        }));
+        layer.appendChild(createEl("circle", {
+          cx: pt.x, cy, r: o.r, fill: o.fill,
+          stroke: "rgba(240,213,150,0.78)", "stroke-width": 1.05
+        }));
+      });
+    }
 
     function isAdminUser() {
       return hasTelegramAuth && Number(user.id) === ADMIN_ID;
@@ -743,6 +751,7 @@
       try {
         localStorage.setItem(THEME_STORAGE_KEY, safe);
       } catch (_) {}
+      requestAnimationFrame(buildGarlandOnWire);
     }
 
     async function loadTheme() {
@@ -1241,6 +1250,8 @@
       }
     }
 
+    window.addEventListener("resize", buildGarlandOnWire);
+    buildGarlandOnWire();
     spawnSnowflakes();
     renderCartBar();
     loadTheme();
